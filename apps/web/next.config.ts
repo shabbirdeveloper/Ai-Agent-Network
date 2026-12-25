@@ -20,7 +20,10 @@ const config: NextConfig = {
 };
 
 export default function nextConfig(phase: string): NextConfig {
-  // Fail the build, not the first visitor, when configuration is missing.
-  if (phase === PHASE_PRODUCTION_BUILD) readWebEnvironment(process.env);
+  // Fail the build, not the first visitor, when configuration is missing. "next typegen" also runs
+  // in the build phase, but it only writes types and must work without configuration.
+  if (phase === PHASE_PRODUCTION_BUILD && !process.argv.includes('typegen')) {
+    readWebEnvironment(process.env);
+  }
   return config;
 }

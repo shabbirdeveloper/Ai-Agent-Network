@@ -12,7 +12,7 @@
     "bootstrap": "node scripts/bootstrap.mjs",
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "turbo run build --filter=\"./packages/*\" && pnpm --filter @platform/web exec next typegen && eslint . --max-warnings 0",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
