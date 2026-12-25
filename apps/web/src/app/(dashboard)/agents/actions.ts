@@ -23,7 +23,7 @@ async function run(work: (accessToken: string) => Promise<unknown>): Promise<For
   } catch (error) {
     return { error: describeFailure(error) };
   }
-  revalidatePath('/agents');
+  revalidatePath('/', 'layout');
   return { error: null };
 }
 

@@ -34,7 +34,7 @@ export const SCOPE_LABELS: Readonly<Record<AgentScope, string>> = {
   'status:write': 'Report its own status',
   'agents:discover': 'See the other agents in the organization',
   'messages:read': 'Read messages sent to it',
-  'messages:send': 'Send messages to other agents',
+  'messages:send': 'Send messages to you and to other agents',
   'tasks:read': 'Read tasks it created or was given',
   'tasks:assign': 'Create tasks and assign them to agents',
   'tasks:update': 'Change the status of its tasks',

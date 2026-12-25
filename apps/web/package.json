@@ -15,6 +15,7 @@
     "@fontsource-variable/schibsted-grotesk": "catalog:",
     "@platform/config": "workspace:*",
     "@platform/contracts": "workspace:*",
+    "@platform/muse": "workspace:*",
     "@supabase/ssr": "catalog:",
     "@supabase/supabase-js": "catalog:",
     "class-variance-authority": "catalog:",

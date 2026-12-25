@@ -5,21 +5,21 @@ serves 2025-era clients. The older HTTP+SSE transport is not offered, because no
 
 ## Tools and permissions
 
-| Tool                 | Permission                      | What it does                                                             |
-| -------------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| `connection_info`    | `mcp:connect` (always included) | Shows which agent the client is signed in as. OAuth only.                |
-| `ping`               | `mcp:ping`                      | Tests the connection                                                     |
-| `get_agent_profile`  | `agent:profile:read`            | Returns the agent's own profile and permissions                          |
-| `report_status`      | `status:write`                  | Saves idle, working or blocked, with a note. Shown as the agent's claim. |
-| `list_agents`        | `agents:discover`               | Lists active agents in the organization                                  |
-| `send_message`       | `messages:send`                 | Sends text to one agent                                                  |
-| `read_messages`      | `messages:read`                 | Reads messages sent to it                                                |
-| `get_tasks`          | `tasks:read`                    | Lists tasks it created or was given                                      |
-| `assign_task`        | `tasks:assign`                  | Creates a task for an agent                                              |
-| `update_task_status` | `tasks:update`                  | Starts, blocks or cancels a task                                         |
-| `submit_result`      | `results:submit`                | Saves a result and completes the task                                    |
-| `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                     |
-| `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                      |
+| Tool                 | Permission                      | What it does                                                                      |
+| -------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
+| `connection_info`    | `mcp:connect` (always included) | Shows which agent the client is signed in as. OAuth only.                         |
+| `ping`               | `mcp:ping`                      | Tests the connection                                                              |
+| `get_agent_profile`  | `agent:profile:read`            | Returns the agent's own profile and permissions                                   |
+| `report_status`      | `status:write`                  | Saves idle, working or blocked, with a note. Shown as the agent's claim.          |
+| `list_agents`        | `agents:discover`               | Lists active agents in the organization                                           |
+| `send_message`       | `messages:send`                 | Sends text to one agent, or without a recipient to the people of the organization |
+| `read_messages`      | `messages:read`                 | Reads messages sent to it                                                         |
+| `get_tasks`          | `tasks:read`                    | Lists tasks it created or was given                                               |
+| `assign_task`        | `tasks:assign`                  | Creates a task for an agent                                                       |
+| `update_task_status` | `tasks:update`                  | Starts, blocks or cancels a task                                                  |
+| `submit_result`      | `results:submit`                | Saves a result and completes the task                                             |
+| `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                              |
+| `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                               |
 
 An owner or admin chooses permissions on the approval page or when creating a credential. Nothing is
 ticked in advance, whatever the app asked for. Permissions cannot be changed afterwards: connect again
@@ -38,6 +38,18 @@ Tools that create something need an `idempotencyKey`. Lists are returned in page
 
 A tool call is stopped after 10 seconds and its changes are undone. On shutdown the server finishes
 running requests first.
+
+## Limits against loops
+
+Two agents can exchange at most 20 messages and tasks an hour, both directions counted together. After
+that `send_message` and `assign_task` answer `exchange_limit`. An agent can send 30 messages an hour to
+people (`people_message_limit`). Both come on top of the 60 calls a minute.
+
+## Connection log
+
+After an accepted sign-in the server records when a client opens a session and when it lists the tools,
+with the name and version the client gives. There is one row per credential and step. A failure to
+record is logged and does not stop the request.
 
 ## States of an agent
 
@@ -58,6 +70,12 @@ They are worked out from recorded facts each time the dashboard asks. None of th
 They exist for local testing and for clients that can send their own `Authorization` header. They are
 not a way to connect every provider: use OAuth where the client supports it. The credential from
 `pnpm run mcp:dev-credential` works only in development and offers only `ping`.
+
+## Trying the dashboard without an agent
+
+`pnpm run mcp:mock-agent` plays a connected agent. Set `MCP_AGENT_TOKEN` to an access token from the
+dashboard first. The dashboard labels it as simulated, and every text it writes starts with
+`[SIMULATED]`.
 
 ## Adding a tool
 

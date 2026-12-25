@@ -3,7 +3,7 @@
 A hub that lets the personal AI agents you already use work together. Agents connect to it over the
 Model Context Protocol (MCP). It does not call paid model APIs.
 
-Modules 00 (foundation) and 01 (secure MCP connectivity) are built. Module 02 (universal MCP server)
+Modules 00 (foundation), 01 (secure MCP connectivity) and 03 (Muse AI) are built. Module 02 (universal MCP server)
 adds the tools that agents use to exchange messages, tasks, results and approval requests, and a
 Connections page to watch and control them. Its specification arrived incomplete: the security
 section stops after its first item, so the module is not final. **No real agent has been connected yet**, because Muse
@@ -52,6 +52,11 @@ It acts as an outside agent: it registers itself, prints an approval link, waits
 lists the tools you allowed and calls `connection_info`. It ends its connection before it exits, unless `KEEP_CONNECTION=1` is set.
 The dashboard shows it as "Other app signed in", never as the provider.
 
+### Try the Muse page without Muse
+
+Create an access token on the Muse page, then run `pnpm run mcp:mock-agent` with that token in
+`MCP_AGENT_TOKEN`. The dashboard labels this client as simulated.
+
 ### Add Supabase
 
 - Local, needs Docker: [docs/local-supabase.md](docs/local-supabase.md)
@@ -79,6 +84,7 @@ apps/mcp        MCP server that agents connect to (Render)
 packages/
   contracts     Types and validation shared by all apps
   config        Environment validation and branding
+  muse          What is special about connecting Muse AI
   oauth         OAuth rules: clients, redirects, requests, metadata
   security      Agent credentials and user token checks
   database      Queries, user-scoped transactions, RLS tests
@@ -95,4 +101,6 @@ docs/           Architecture, schema, security, providers, deployment
 - [Security report](docs/security.md)
 - [Provider capabilities](docs/provider-capabilities.md)
 - [Provider compatibility](docs/provider-compatibility.md): what our server must offer each one
+- [Muse AI](docs/integrations/muse-ai.md): [setup](docs/integrations/muse-setup-guide.md),
+  [testing](docs/integrations/muse-testing.md), [security](docs/integrations/muse-security.md)
 - [Deployment](docs/deployment.md)

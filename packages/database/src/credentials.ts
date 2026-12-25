@@ -37,6 +37,30 @@ export async function issueCredential(
   return row.id;
 }
 
+/**
+ * Issues a credential and ends all others of the agent in one step. Null scopes keep the current
+ * ones. Returns null when there are none to keep. Throws like issueCredential.
+ */
+export async function replaceCredential(
+  tx: Queryable,
+  owner: CredentialOwner,
+  credential: Omit<NewCredential, 'scopes'> & { scopes: AgentScope[] | null },
+): Promise<{ id: string; scopes: AgentScope[] } | null> {
+  const { rows } = await tx.query<{ id: string; scopes: AgentScope[] }>(
+    'select id, scopes from private.replace_agent_credential($1, $2, $3, $4, $5, $6, $7)',
+    [
+      owner.organizationId,
+      owner.agentId,
+      credential.name,
+      credential.keyId,
+      credential.secretHash,
+      credential.scopes,
+      credential.expiresAt,
+    ],
+  );
+  return rows[0] ?? null;
+}
+
 export async function listCredentials(
   tx: Queryable,
   owner: CredentialOwner,

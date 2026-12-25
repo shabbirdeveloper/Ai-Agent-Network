@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AgentToolName } from '@platform/contracts';
+import type { AgentToolName, ConnectionStepName } from '@platform/contracts';
 import type { Database, Queryable } from './database.js';
 
 /** Hashes that identify the caller. The database checks them again for every tool call. */
@@ -41,7 +41,9 @@ export type RefusalCode =
   | 'not_assignee'
   | 'recipient_is_self'
   | 'not_creator'
-  | 'too_many_requests_pending';
+  | 'too_many_requests_pending'
+  | 'exchange_limit'
+  | 'people_message_limit';
 
 /** A refusal with a known reason, as opposed to something going wrong. */
 export class ToolRefusal extends Error {
@@ -60,6 +62,8 @@ const REFUSAL_BY_SQLSTATE: Readonly<Record<string, RefusalCode>> = {
   AG005: 'recipient_is_self',
   AG006: 'not_creator',
   AG007: 'too_many_requests_pending',
+  AG008: 'exchange_limit',
+  AG009: 'people_message_limit',
 };
 
 function toRefusal(error: unknown): unknown {
@@ -130,4 +134,31 @@ export async function withToolCall<T>(
   });
   if ('failure' in result) throw result.failure;
   return result.value;
+}
+
+export interface ReachedStep {
+  step: ConnectionStepName;
+  clientName: string | null;
+  clientVersion: string | null;
+  protocolVersion: string | null;
+}
+
+/** Notes how far a client got with its credential. Requires the agent_gateway role. */
+export async function recordConnectionStep(
+  database: Database,
+  { keyId, secretHash }: CallerProof,
+  resource: string,
+  { step, clientName, clientVersion, protocolVersion }: ReachedStep,
+): Promise<void> {
+  await database.transaction((tx) =>
+    tx.query('select private.record_connection_step($1, $2, $3, $4, $5, $6, $7)', [
+      keyId,
+      secretHash,
+      resource,
+      step,
+      clientName,
+      clientVersion,
+      protocolVersion,
+    ]),
+  );
 }

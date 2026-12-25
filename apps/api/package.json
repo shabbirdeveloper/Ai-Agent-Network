@@ -15,6 +15,7 @@
     "@platform/contracts": "workspace:*",
     "@platform/database": "workspace:*",
     "@platform/http": "workspace:*",
+    "@platform/muse": "workspace:*",
     "@platform/oauth": "workspace:*",
     "@platform/security": "workspace:*",
     "express": "catalog:",

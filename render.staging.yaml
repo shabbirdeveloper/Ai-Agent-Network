@@ -1,0 +1,57 @@
+# Render Blueprint for a staging copy, meant for the first test with a real agent. Nothing deploys
+# until someone creates a Blueprint in the Render dashboard with this file as its Blueprint path.
+#
+# The free plan sleeps after 15 minutes without a request and then needs about a minute to wake up,
+# which can make an agent's first call fail. The smallest paid plan is 0.5c-512mb.
+#
+# Values marked "sync: false" are asked for once in the dashboard and never stored in git.
+
+previews:
+  generation: 'off'
+
+services:
+  - type: web
+    name: agent-platform-staging-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter "@platform/api..." && pnpm --filter "@platform/api..." run build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health/ready
+    autoDeployTrigger: 'off'
+    buildFilter:
+      paths: [apps/api/**, packages/**, pnpm-lock.yaml, pnpm-workspace.yaml, render.staging.yaml]
+    envVars:
+      - { key: NODE_VERSION, value: '22.24.0' }
+      - { key: APP_ENV, value: preview }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: TRUST_PROXY_HOPS, value: '1' }
+      # The public address of the MCP service below, such as https://agent-platform-staging-mcp.onrender.com
+      - { key: MCP_PUBLIC_URL, sync: false }
+      # The address of the dashboard on Vercel
+      - { key: WEB_PUBLIC_URL, sync: false }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: API_DATABASE_URL, sync: false }
+      - { key: DATABASE_CA_CERT, sync: false }
+
+  - type: web
+    name: agent-platform-staging-mcp
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter "@platform/mcp..." && pnpm --filter "@platform/mcp..." run build
+    startCommand: node apps/mcp/dist/main.js
+    healthCheckPath: /health/ready
+    autoDeployTrigger: 'off'
+    buildFilter:
+      paths: [apps/mcp/**, packages/**, pnpm-lock.yaml, pnpm-workspace.yaml, render.staging.yaml]
+    envVars:
+      - { key: NODE_VERSION, value: '22.24.0' }
+      - { key: APP_ENV, value: preview }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: TRUST_PROXY_HOPS, value: '1' }
+      # The public host name only, such as agent-platform-staging-mcp.onrender.com
+      - { key: MCP_ALLOWED_HOSTS, sync: false }
+      # The same address as in the API service, and the address of the dashboard on Vercel
+      - { key: MCP_PUBLIC_URL, sync: false }
+      - { key: WEB_PUBLIC_URL, sync: false }
+      - { key: AGENT_GATEWAY_DATABASE_URL, sync: false }
+      - { key: DATABASE_CA_CERT, sync: false }

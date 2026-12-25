@@ -3,12 +3,16 @@ import {
   AGENT_PROVIDERS,
   PROVIDER_CATALOG,
   agentConnectionSchema,
+  agentLinkSchema,
   isProviderConnected,
+  isVerifiedConnection,
   readinessSchema,
   type AgentConnection,
+  type AgentLink,
   type ProviderDefinition,
   type Readiness,
 } from '@platform/contracts';
+import { isRealConnection, MUSE_PROVIDER } from '@platform/muse';
 import { z } from 'zod';
 import { callApi } from './api-client';
 import { webEnvironment } from './env';
@@ -19,6 +23,8 @@ const TIMEOUT_MS = 4_000;
 export interface ProviderCard {
   provider: ProviderDefinition;
   connected: boolean;
+  /** Someone with this agent's access token completed a ping. No provider vouched for it. */
+  verifiedByToken: boolean;
   /** Names of the agents registered for this provider. */
   agentNames: string[];
 }
@@ -33,16 +39,35 @@ export interface AgentOverview {
 
 const connectionsResponse = z.object({ connections: z.array(agentConnectionSchema) });
 
+const linksResponse = z.object({ links: z.array(agentLinkSchema) });
+
 async function loadConnections(accessToken: string) {
   return (await callApi(accessToken, connectionsResponse, 'GET', '/connections')).connections;
 }
 
+/** Agents of the Muse integration whose access token is in use. Only extra information. */
+async function loadTokenVerified(accessToken: string, connections: AgentConnection[]) {
+  try {
+    const { links } = await callApi(accessToken, linksResponse, 'GET', '/agent-links');
+    const signedIn = new Set(connections.filter(isVerifiedConnection).map((c) => c.agentId));
+    return links.filter(
+      (link) =>
+        link.provider === MUSE_PROVIDER && isRealConnection(link) && !signedIn.has(link.agentId),
+    );
+  } catch (error) {
+    console.error('Could not load agent links', error);
+    return [];
+  }
+}
+
 export async function getAgentOverview(session: Session): Promise<AgentOverview> {
   let connections: Awaited<ReturnType<typeof loadConnections>> = [];
+  let tokenVerified: AgentLink[] = [];
   let statusLoaded = true;
   if (session.state === 'signed_in') {
     try {
       connections = await loadConnections(session.accessToken);
+      tokenVerified = await loadTokenVerified(session.accessToken, connections);
     } catch (error) {
       console.error('Could not load agent connections', error);
       statusLoaded = false;
@@ -56,6 +81,7 @@ export async function getAgentOverview(session: Session): Promise<AgentOverview>
       return {
         provider: PROVIDER_CATALOG[id],
         connected: own.some(isProviderConnected),
+        verifiedByToken: tokenVerified.some((link) => link.provider === id),
         agentNames: own.map((connection) => connection.agentName),
       };
     }),

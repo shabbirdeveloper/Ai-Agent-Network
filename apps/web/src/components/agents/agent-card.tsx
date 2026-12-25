@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ProviderCard } from '@/lib/platform-api';
 
-export function AgentCard({ provider, connected, agentNames }: ProviderCard) {
+export function AgentCard({ provider, connected, verifiedByToken, agentNames }: ProviderCard) {
   const titleId = `agent-${provider.id}`;
   return (
     <Card role="group" aria-labelledby={titleId} className="min-w-0 flex-1">
@@ -18,9 +18,9 @@ export function AgentCard({ provider, connected, agentNames }: ProviderCard) {
             Connected
           </Badge>
         ) : (
-          <Badge variant="open">
+          <Badge variant={verifiedByToken ? 'neutral' : 'open'}>
             <Unplug aria-hidden="true" />
-            Disconnected
+            {verifiedByToken ? 'Verified by token' : 'Disconnected'}
           </Badge>
         )}
       </CardHeader>
@@ -36,6 +36,12 @@ export function AgentCard({ provider, connected, agentNames }: ProviderCard) {
             <dd className="mt-1 text-muted-foreground">{provider.openQuestion}</dd>
           </div>
         </dl>
+        {verifiedByToken && !connected ? (
+          <p>
+            A client with this agent’s access token completed a test call. A token does not prove
+            that the client is {provider.name}.
+          </p>
+        ) : null}
         <a
           href={provider.documentationUrl}
           target="_blank"

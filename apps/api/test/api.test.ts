@@ -26,6 +26,7 @@ async function listen(overrides: Partial<ApiDependencies>): Promise<string> {
   const app = createApiApp({
     logger: createLogger('api', 'silent'),
     trustProxyHops: 0,
+    webOrigin: 'https://app.example.com',
     authorizationServer: {
       issuer: 'https://mcp.example.com',
       resource: 'https://mcp.example.com/mcp',

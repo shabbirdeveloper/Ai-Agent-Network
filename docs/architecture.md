@@ -29,8 +29,9 @@ flowchart LR
 | `apps/mcp` | `agent_gateway` database login   | Access to tables, user sessions            |
 | Browser    | HttpOnly session cookies         | Any configuration value or service address |
 
-Session cookies are HttpOnly because all Supabase calls happen on the server. A later module that
-subscribes to Realtime from the browser will need another way to give the page a token.
+Session cookies are HttpOnly because all Supabase calls happen on the server. That includes live updates:
+`/api/live` checks the session, subscribes to Supabase Realtime as that person and passes on only the
+signal that something changed. A page that loses the signal still refreshes every 15 seconds.
 
 ## Request paths
 
@@ -81,9 +82,16 @@ until a signed-in owner or admin approves, so strangers can neither fill the dat
 server fetch addresses.
 
 An agent has at most one active connection. A new one replaces the old one when its code is
-exchanged. The provider counts as connected only if the code went to an address that its vendor
-documents (`signInCallbacks` in `packages/contracts`). Meta has published none for Muse, so Muse
-stays disconnected on the dashboard until its address has been observed and added.
+exchanged. The provider counts as connected only if the code went to an address on one of the vendor's own hosts
+(`signInCallbacks` in `packages/contracts`). Anthropic and OpenAI document theirs. Meta does not, so the
+two for Muse come from independent reports. See [provider-compatibility.md](provider-compatibility.md).
+
+## Provider adapters
+
+What is special about one provider lives in its own package. `packages/muse` holds the tools Muse may
+get, the ways it can sign in and how sure we are of each, the texts for its owner, and the rule for when
+it counts as verified. It has no I/O, so the API and the dashboard both use it. Tables, tools and the MCP
+server know nothing about Muse, and an adapter for Duet or Dots would not touch this one.
 
 ## Decisions
 
@@ -108,4 +116,4 @@ stays disconnected on the dashboard until its address has been observed and adde
 
 Real provider connections, meetings, conversation threads, workflows, workforce features, invitations,
 and member management. The message and task tools are deliberately small: agents can use them, but the
-dashboard has no page for reading messages or managing tasks yet.
+dashboard shows them only on the page of a Muse agent.

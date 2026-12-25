@@ -52,6 +52,51 @@ export async function createAgent(
   return toAgent(row);
 }
 
+/** Returns null when the agent does not exist or the caller may not change it. */
+export async function renameAgent(
+  tx: Queryable,
+  organizationId: string,
+  agentId: string,
+  displayName: string,
+): Promise<Agent | null> {
+  const { rows } = await tx.query<AgentRow>(
+    `update public.agents set display_name = $3
+     where organization_id = $1 and id = $2 returning ${AGENT_COLUMNS}`,
+    [organizationId, agentId, displayName],
+  );
+  return rows[0] ? toAgent(rows[0]) : null;
+}
+
+/** Whether the agent exists, is visible to the caller and belongs to this provider. */
+export async function isAgentOf(
+  tx: Queryable,
+  organizationId: string,
+  agentId: string,
+  provider: AgentProvider,
+): Promise<boolean> {
+  const { rows } = await tx.query(
+    'select 1 from public.agents where organization_id = $1 and id = $2 and provider = $3',
+    [organizationId, agentId, provider],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Ends all access of an agent at once and keeps it registered. False when it does not exist.
+ * Throws with SQLSTATE 42501 for non-admins.
+ */
+export async function disconnectAgent(
+  tx: Queryable,
+  organizationId: string,
+  agentId: string,
+): Promise<boolean> {
+  const { rows } = await tx.query<{ ended: boolean }>(
+    'select private.disconnect_agent($1, $2) as ended',
+    [organizationId, agentId],
+  );
+  return rows[0]?.ended === true;
+}
+
 /** Every agent connection the current user can see, across their organizations. */
 export async function listConnections(tx: Queryable): Promise<AgentConnection[]> {
   const { rows } = await tx.query<{

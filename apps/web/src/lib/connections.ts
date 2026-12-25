@@ -38,7 +38,7 @@ export interface AgentReference {
   agentId: string;
 }
 
-const agentPath = ({ organizationId, agentId }: AgentReference) =>
+export const agentPath = ({ organizationId, agentId }: AgentReference) =>
   `/organizations/${organizationId}/agents/${agentId}`;
 
 /** The address that agents connect to. */

@@ -19,8 +19,9 @@ export interface ProviderDefinition {
   readonly openQuestion: string;
   readonly documentationUrl: string;
   /**
-   * Addresses the vendor documents for returning people after sign-in. An entry that ends in "/"
-   * matches everything below it. Empty means that the vendor has not published any.
+   * Addresses on the vendor's own hosts that take people back after sign-in. Only the vendor can
+   * receive a code sent there. An entry that ends in "/" matches everything below it. The evidence
+   * for each address is in docs/provider-compatibility.md.
    */
   readonly signInCallbacks: readonly string[];
 }
@@ -30,10 +31,16 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     id: 'meta_muse',
     name: 'Muse AI',
     vendor: 'Meta',
-    documentedSupport: 'Meta’s connector terms list MCP servers as a supported kind of connector.',
-    openQuestion: 'Which address Muse signs in from, so that it can be recognised here.',
-    documentationUrl: 'https://platform.muse.ai/',
-    signInCallbacks: [],
+    documentedSupport:
+      'Muse can create custom connectors when you ask it to. Meta does not name MCP on that page.',
+    openQuestion:
+      'Whether your own Muse can connect here. Others report that theirs reached MCP servers.',
+    documentationUrl: 'https://www.meta.com/help/superintelligence/1687253048996149/',
+    // Not documented by Meta, but seen in several independent reports, on two hosts that Meta runs.
+    signInCallbacks: [
+      'https://agent.meta.ai/api/hatch/oauth/callback',
+      'https://muse.ai/api/hatch/oauth/callback',
+    ],
   },
   anthropic_claude_duet: {
     id: 'anthropic_claude_duet',
@@ -60,7 +67,7 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
   },
 };
 
-/** Whether a sign-in goes to an address that the provider documents as its own. */
+/** Whether a sign-in goes to an address that belongs to the provider. */
 export function isProviderCallback(provider: AgentProvider, redirectUri: string): boolean {
   return PROVIDER_CATALOG[provider].signInCallbacks.some((callback) =>
     callback.endsWith('/') ? redirectUri.startsWith(callback) : redirectUri === callback,

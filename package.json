@@ -21,7 +21,8 @@
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
     "mcp:dev-credential": "pnpm --filter \"@platform/mcp^...\" run build && pnpm --filter @platform/mcp run dev-credential",
     "mcp:ping": "pnpm --filter @platform/mcp run ping",
-    "mcp:connect": "pnpm --filter @platform/mcp run connect"
+    "mcp:connect": "pnpm --filter @platform/mcp run connect",
+    "mcp:mock-agent": "pnpm --filter \"@platform/mcp^...\" run build && pnpm --filter @platform/mcp run mock-agent"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

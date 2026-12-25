@@ -19,6 +19,7 @@ import type { AgentAuthenticator } from '@platform/security';
 import express, { type Express } from 'express';
 import { mcpResource } from '@platform/oauth';
 import { createTokenVerifier, toolCaller } from './authentication.js';
+import { recordConnectionSteps, type StepRecorder } from './connection-steps.js';
 import { oauthRoutes, type OAuthOptions } from './oauth/routes.js';
 import { buildMcpServer } from './server.js';
 import { requireToolPermission } from './tool-permission.js';
@@ -30,6 +31,8 @@ export interface McpAppOptions {
   trustProxyHops: number;
   authenticators: readonly AgentAuthenticator[];
   toolRunner: ToolRunner;
+  /** Notes which protocol steps a signed-in client reached, or null without a database. */
+  recordStep: StepRecorder | null;
   /** OAuth sign-in for agents, or null when no database is configured to hold it. */
   oauth: OAuthOptions | null;
   /** Database health check, or null when no database is configured. */
@@ -48,6 +51,7 @@ export function createMcpApp({
   trustProxyHops,
   authenticators,
   toolRunner,
+  recordStep,
   oauth,
   checkDatabase,
   requestsPerMinute = 120,
@@ -94,6 +98,7 @@ export function createMcpApp({
     }),
     // Bodies are parsed only after the caller has been authenticated.
     express.json({ limit: '64kb' }),
+    ...(recordStep ? [recordConnectionSteps(recordStep)] : []),
     requireToolPermission(toolRunner, resourceMetadataUrl),
     async (req, res) => {
       await handleMcp(req, res, req.body);

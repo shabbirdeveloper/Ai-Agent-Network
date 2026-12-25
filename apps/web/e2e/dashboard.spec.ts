@@ -36,7 +36,13 @@ test('shows the MCP endpoint, labels the example and invents no agents', async (
   await expect(page.getByText(/^Failed: /)).toHaveCount(3);
 });
 
-for (const path of ['/agents', '/connections', '/status', '/connect?client_id=a']) {
+for (const path of [
+  '/agents',
+  '/connections',
+  '/integrations/muse',
+  '/status',
+  '/connect?client_id=a',
+]) {
   test(`${path} is accessible and does not scroll sideways`, async ({ page }) => {
     await page.goto(path);
     const { violations } = await new AxeBuilder({ page }).analyze();

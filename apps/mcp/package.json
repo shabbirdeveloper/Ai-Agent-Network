@@ -11,7 +11,8 @@
     "test": "vitest run",
     "dev-credential": "tsx src/cli/create-dev-credential.ts",
     "ping": "tsx src/cli/ping.ts",
-    "connect": "tsx src/cli/connect.ts"
+    "connect": "tsx src/cli/connect.ts",
+    "mock-agent": "tsx src/cli/mock-agent.ts"
   },
   "dependencies": {
     "@platform/config": "workspace:*",

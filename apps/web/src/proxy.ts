@@ -59,6 +59,7 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// api/live checks the session itself, because a page cannot follow a redirect there.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|api/health|icon.svg).*)'],
+  matcher: ['/((?!_next/static|_next/image|api/health|api/live|icon.svg).*)'],
 };
