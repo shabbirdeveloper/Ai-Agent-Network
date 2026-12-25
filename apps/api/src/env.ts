@@ -17,18 +17,23 @@ const schema = z
     PORT: port(4000),
     LOG_LEVEL: logLevel,
     TRUST_PROXY_HOPS: trustProxyHops,
+    MCP_PUBLIC_URL: serviceOrigin.optional(),
     SUPABASE_URL: serviceOrigin.optional(),
     API_DATABASE_URL: postgresUrlForRole('platform_api').optional(),
     DATABASE_CA_CERT: pemCertificate.optional(),
   })
   .superRefine((env, context) => {
     if (env.APP_ENV === 'development') return;
-    for (const name of ['SUPABASE_URL', 'API_DATABASE_URL'] as const) {
+    for (const name of ['MCP_PUBLIC_URL', 'SUPABASE_URL', 'API_DATABASE_URL'] as const) {
       if (env[name] === undefined) {
         context.addIssue({ code: 'custom', path: [name], message: `required in ${env.APP_ENV}` });
       }
     }
-  });
+  })
+  .transform((env) => ({
+    ...env,
+    MCP_PUBLIC_URL: env.MCP_PUBLIC_URL ?? 'http://localhost:4100',
+  }));
 
 export type ApiEnvironment = z.output<typeof schema>;
 

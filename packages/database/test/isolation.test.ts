@@ -29,7 +29,7 @@ const TENANT_TABLES = [
   'tasks',
   'audit_logs',
 ];
-const ALL_TABLES = ['users', ...TENANT_TABLES, 'agent_credentials'];
+const ALL_TABLES = ['users', ...TENANT_TABLES, 'agent_credentials', 'agent_grants'];
 
 const denied = { code: '42501' };
 const days = (count: number) => new Date(Date.now() + count * 86_400_000);

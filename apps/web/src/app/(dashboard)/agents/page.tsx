@@ -1,21 +1,25 @@
 import type { Metadata } from 'next';
+import { ConnectAgent } from '@/components/agents/connect-agent';
 import { AgentHub } from '@/components/agents/agent-hub';
+import { RegisteredAgents } from '@/components/agents/registered-agents';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { webEnvironment } from '@/lib/env';
+import { loadManagedOrganizations } from '@/lib/agent-management';
 import { getAgentOverview } from '@/lib/platform-api';
 import { requireSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Agents' };
 
 export default async function AgentsPage() {
-  const { cards, statusLoaded } = await getAgentOverview(await requireSession());
+  const session = await requireSession();
+  const { cards, agents, statusLoaded } = await getAgentOverview(session);
   return (
     <>
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Agents</h1>
         <p className="max-w-prose text-muted-foreground">
-          An agent shows as connected only after it has signed in here and that sign-in has been
-          verified. Connecting these agents is not available yet.
+          An agent shows as connected only after its provider’s own service has signed in here and
+          that sign-in has been verified.
         </p>
       </div>
       {statusLoaded ? null : (
@@ -25,6 +29,12 @@ export default async function AgentsPage() {
         </Alert>
       )}
       <AgentHub appName={webEnvironment().appName} cards={cards} />
+      {session.state === 'signed_in' && statusLoaded ? (
+        <>
+          <RegisteredAgents agents={agents} />
+          <ConnectAgent organizations={await loadManagedOrganizations(session.accessToken)} />
+        </>
+      ) : null}
     </>
   );
 }

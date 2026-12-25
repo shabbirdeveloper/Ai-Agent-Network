@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { createTestDatabase, type TestDatabase } from '@platform/database/testing';
 import { authenticateAgent } from '@platform/database';
 import { createLogger } from '@platform/http';
+import { createClientResolver, registerClient } from '@platform/oauth';
 import { createUserTokenVerifier, parseAgentCredential } from '@platform/security';
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type CryptoKey } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -24,6 +25,12 @@ async function listen(overrides: Partial<ApiDependencies>): Promise<string> {
   const app = createApiApp({
     logger: createLogger('api', 'silent'),
     trustProxyHops: 0,
+    authorizationServer: {
+      issuer: 'https://mcp.example.com',
+      resource: 'https://mcp.example.com/mcp',
+      scopes: ['mcp:connect'],
+      resolveClient: createClientResolver(),
+    },
     database: null,
     verifyUserToken: null,
     ...overrides,
@@ -54,6 +61,11 @@ interface ResponseBody {
   credentials: unknown[];
   credential: { id: string };
   token: string;
+  outcome: string;
+  returnTo: string | null;
+  agents: { id: string; providerConfirmed: boolean }[];
+  redirectTo: string;
+  grants: unknown[];
 }
 
 async function call(token: string | null, method: string, path: string, body?: unknown) {
@@ -99,6 +111,10 @@ describe('authentication', () => {
     ['GET', `/v1/organizations/${ALICE}/agents/${ALICE}/credentials`],
     ['POST', `/v1/organizations/${ALICE}/agents/${ALICE}/credentials`],
     ['DELETE', `/v1/organizations/${ALICE}/agents/${ALICE}/credentials/${ALICE}`],
+    ['POST', '/v1/connection-requests/check'],
+    ['POST', '/v1/connection-requests/decide'],
+    ['GET', `/v1/organizations/${ALICE}/agents/${ALICE}/grants`],
+    ['DELETE', `/v1/organizations/${ALICE}/agents/${ALICE}/grants/${ALICE}`],
   ])('%s %s requires a valid token', async (method, path) => {
     expect((await call(null, method, path)).status).toBe(401);
     expect((await call('not-a-token', method, path)).status).toBe(401);
@@ -176,6 +192,90 @@ describe('organizations, agents and credentials', () => {
     expect((await post({ name: 'B', slug: 'Bad Slug' })).status).toBe(400);
     expect((await post({ name: 'B', slug: 'org-b', role: 'owner' })).status).toBe(400);
     expect((await call(bob, 'GET', '/v1/organizations/not-a-uuid/agents')).status).toBe(400);
+  });
+});
+
+describe('connection requests', () => {
+  const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
+
+  function queryFor(redirectUri: string, patch: Record<string, string> = {}): string {
+    const registration = registerClient({ client_name: 'Example', redirect_uris: [redirectUri] });
+    if (!registration.ok) throw new Error(registration.description);
+    return new URLSearchParams({
+      client_id: registration.response.client_id as string,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      code_challenge_method: 'S256',
+      state: 'xyz',
+      ...patch,
+    }).toString();
+  }
+  const check = (token: string, query: string) =>
+    call(token, 'POST', '/v1/connection-requests/check', { query });
+  const decide = (token: string, body: object) =>
+    call(token, 'POST', '/v1/connection-requests/decide', body);
+
+  let target: { organizationId: string; agentId: string };
+
+  beforeAll(async () => {
+    const created = await call(alice, 'POST', '/v1/organizations', { name: 'C', slug: 'org-c' });
+    const organizationId = created.body.organization.id;
+    const agent = await call(alice, 'POST', `/v1/organizations/${organizationId}/agents`, {
+      provider: 'anthropic_claude_duet',
+      displayName: 'Duet',
+    });
+    target = { organizationId, agentId: agent.body.agent.id };
+  });
+
+  it('tells a provider’s own address apart from any other', async () => {
+    const confirmed = async (redirectUri: string) => {
+      const { body } = await check(alice, queryFor(redirectUri));
+      expect(body).toMatchObject({ outcome: 'ask', clientName: 'Example', clientHost: null });
+      return body.agents.find((agent) => agent.id === target.agentId)?.providerConfirmed;
+    };
+    expect(await confirmed(CLAUDE)).toBe(true);
+    expect(await confirmed('https://claude.ai.evil.example/api/mcp/auth_callback')).toBe(false);
+    expect(await confirmed('http://127.0.0.1:5000/callback')).toBe(false);
+  });
+
+  it('returns a code only to the registered address, and grants nothing until it is used', async () => {
+    const query = queryFor(CLAUDE);
+    const { status, body } = await decide(alice, { query, decision: 'approve', ...target });
+    expect(status).toBe(200);
+    const url = new URL(body.redirectTo);
+    expect(`${url.origin}${url.pathname}`).toBe(CLAUDE);
+    expect(url.searchParams.get('code')).toMatch(/^agz_/);
+    expect(url.searchParams.get('state')).toBe('xyz');
+    expect(url.searchParams.get('iss')).toBe('https://mcp.example.com');
+    const grants = `/v1/organizations/${target.organizationId}/agents/${target.agentId}/grants`;
+    expect((await call(alice, 'GET', grants)).body.grants).toEqual([]);
+    expect((await call(alice, 'DELETE', `${grants}/${ALICE}`)).status).toBe(404);
+  });
+
+  it('returns a refusal without a code', async () => {
+    const { body } = await decide(alice, { query: queryFor(CLAUDE), decision: 'deny' });
+    const { searchParams } = new URL(body.redirectTo);
+    expect(searchParams.get('error')).toBe('access_denied');
+    expect(searchParams.has('code')).toBe(false);
+  });
+
+  it('does not let another person approve for the agent', async () => {
+    const query = queryFor(CLAUDE);
+    expect((await check(bob, query)).body.agents.map((agent) => agent.id)).not.toContain(
+      target.agentId,
+    );
+    expect((await decide(bob, { query, decision: 'approve', ...target })).status).toBe(403);
+  });
+
+  it('validates the request again when it is decided', async () => {
+    const query = queryFor(CLAUDE, { redirect_uri: 'https://evil.example/' });
+    expect((await check(alice, query)).body).toMatchObject({ outcome: 'error', returnTo: null });
+    expect((await decide(alice, { query, decision: 'approve', ...target })).status).toBe(400);
+    expect((await decide(alice, { query, decision: 'deny' })).status).toBe(400);
+    expect((await decide(alice, { query: queryFor(CLAUDE), decision: 'approve' })).status).toBe(
+      400,
+    );
   });
 });
 

@@ -25,7 +25,7 @@ test('reports services that cannot be reached', async ({ page }) => {
   await expect(page.getByText('Not reachable')).toHaveCount(2);
 });
 
-for (const path of ['/agents', '/status']) {
+for (const path of ['/agents', '/status', '/connect?client_id=a']) {
   test(`${path} is accessible and does not scroll sideways`, async ({ page }) => {
     await page.goto(path);
     const { violations } = await new AxeBuilder({ page }).analyze();

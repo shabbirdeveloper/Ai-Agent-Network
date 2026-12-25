@@ -8,6 +8,14 @@ for (const path of ['/', '/agents', '/status', '/does-not-exist']) {
   });
 }
 
+test('keeps an approval request through sign-in, but no other address', async ({ page }) => {
+  await page.goto('/connect?client_id=a&state=b');
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await expect(page.locator('input[name=next]')).toHaveValue('/connect?client_id=a&state=b');
+  await page.goto('/sign-in?next=https://evil.example/connect?a=b');
+  await expect(page.locator('input[name=next]')).toHaveCount(0);
+});
+
 test('ignores a forged session cookie', async ({ page, context, baseURL }) => {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const expires = Math.floor(Date.now() / 1000) + 3_600;

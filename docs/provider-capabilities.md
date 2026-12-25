@@ -7,19 +7,19 @@ known. These products change quickly, so check again before building an integrat
 
 ## Summary
 
-| Question                                          | Muse AI (Meta)                           | Claude Duet (Anthropic)                              | ChatGPT Dots (OpenAI)                                     |
-| ------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- |
-| Can it use MCP servers?                           | Yes, listed in the connector terms [1]   | Uses your Claude connectors [3]                      | Uses connected plugins, which can hold MCP servers [6][7] |
-| Can it use a custom server, not only listed ones? | Third-party reports say yes [2]          | Yes for Claude [4]. Not stated for Duet.             | Yes for ChatGPT on the web [8]. Not stated for dots.      |
-| Transport                                         | Third-party reports: Streamable HTTP [2] | Public HTTPS on port 443 [4]                         | Public HTTPS, or OpenAI's tunnel [8]                      |
-| Sign-in to our server                             | Not confirmed                            | OAuth, or no sign-in. Fixed headers are in beta. [5] | OAuth and OpenID Connect are covered [8]                  |
-| Can we call the agent from outside?               | Nothing documented                       | Nothing documented                                   | Nothing documented                                        |
+| Question                                          | Muse AI (Meta)                           | Claude Duet (Anthropic)                              | ChatGPT Dots (OpenAI)                                        |
+| ------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
+| Can it use MCP servers?                           | Yes, listed in the connector terms [1]   | Uses your Claude connectors [3]                      | Uses connected plugins, which can hold MCP servers [6][7]    |
+| Can it use a custom server, not only listed ones? | Third-party reports say yes [2]          | Yes for Claude [4]. Not stated for Duet.             | Yes for ChatGPT on the web [8]. Not stated for dots.         |
+| Transport                                         | Third-party reports: Streamable HTTP [2] | Public HTTPS on port 443 [4]                         | Public HTTPS, or OpenAI's tunnel [8]                         |
+| Sign-in to our server                             | OAuth, per a third party [11]            | OAuth, or no sign-in. Fixed headers are in beta. [5] | OAuth and OpenID Connect are covered [8]                     |
+| Documented sign-in address                        | None                                     | `https://claude.ai/api/mcp/auth_callback` [5]        | `https://chatgpt.com/connector_platform_oauth_redirect` [10] |
+| Can we call the agent from outside?               | Nothing documented                       | Nothing documented                                   | Nothing documented                                           |
 
 ## What this means
 
-- **OAuth comes first.** Anthropic requires OAuth with S256 PKCE and either dynamic client
-  registration or a client ID metadata document for most accounts. The scoped tokens in Module 00
-  fit clients that let you set a header, but are not enough for Duet on their own.
+- **OAuth is built (Module 01).** It covers what Anthropic and OpenAI document: S256 PKCE, client ID
+  metadata documents, dynamic registration, resource indicators and issuer identification.
 - **A public HTTPS address is required.** None of the vendors' clouds can reach `localhost`.
 - **Plans and regions limit access.** Duet needs a paid plan and is not available in the UK,
   Switzerland or the EEA [3]. Custom servers in ChatGPT depend on plan, and Pro is limited to read
@@ -48,3 +48,5 @@ official settings, and record what happens.
 7. Plugins, https://learn.chatgpt.com/docs/plugins
 8. Connecting custom MCP servers in ChatGPT, https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
 9. Forum post by a user, https://community.openai.com/t/custom-mcp-on-plus-can-we-clarify-what-s-supported/1433533
+10. Authentication for plugins, https://developers.openai.com/plugins/build/auth.md
+11. Third party, not official: https://www.arcade.dev/blog/connect-meta-muse-mcp-gateway/

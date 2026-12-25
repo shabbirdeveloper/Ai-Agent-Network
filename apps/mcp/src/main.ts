@@ -1,7 +1,9 @@
 import { authenticateAgent, createPostgresDatabase } from '@platform/database';
 import { createLogger, startServer } from '@platform/http';
+import { mcpResource, offeredScopes } from '@platform/oauth';
 import type { AgentAuthenticator } from '@platform/security';
 import { createMcpApp } from './app.js';
+import { createOAuthService } from './oauth/service.js';
 import { createDevAuthenticator } from './dev-credential.js';
 import { readMcpEnvironment } from './env.js';
 
@@ -36,6 +38,12 @@ const { app, close } = createMcpApp({
   allowedHosts: env.MCP_ALLOWED_HOSTS,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   authenticators,
+  oauth: database && {
+    mcpOrigin: env.MCP_PUBLIC_URL,
+    webOrigin: env.WEB_PUBLIC_URL,
+    scopes: offeredScopes(env.APP_ENV),
+    service: createOAuthService(database, mcpResource(env.MCP_PUBLIC_URL)),
+  },
   checkDatabase: database && (() => database.ping()),
 });
 
