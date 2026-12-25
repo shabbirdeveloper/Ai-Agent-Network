@@ -70,7 +70,7 @@ an append-only audit log.
 - The migrations were also applied by a non-superuser, as on Supabase, to a database whose `auth`
   schema came from Supabase's own open-source Auth server. That server, compiled locally, issued ES256 tokens for a
   full run: browser sign-in, API, database, agent token, MCP `ping`, revocation, sign-out.
-- **Not tested:** a hosted Supabase project, Supabase's connection pooler, Render, Vercel, and Windows.
+- **Not tested:** a hosted Supabase project, Supabase's hosted connection pooler, Render, Vercel, and Windows.
 
 - Module 03 ran against Supabase's local Docker stack, with its real Auth server and Realtime.
 

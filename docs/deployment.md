@@ -10,13 +10,26 @@ connecting the repository does not start one.
    local stack.
 3. Realtime needs no setup: the migrations add the tables to its publication. Confirm that the exposed
    API schemas do not include `private`.
-4. Apply the migrations with `npx supabase@3.8.0 link` and then `npx supabase@3.8.0 db push`.
-5. In a `psql` session, run `alter role platform_api login;` and `alter role agent_gateway login;`,
-   then set each password with `\password <role>` so it does not end up in a query log.
-6. Test both logins through the pooler before going further. The user name is
-   `platform_api.<project-ref>`. Supabase users have reported trouble with custom roles on the
-   shared pooler ([one report](https://github.com/orgs/supabase/discussions/52542)). If it fails,
-   use a direct connection.
+4. Download the CA certificate from the database settings, under **SSL Configuration**. Copy the
+   **Session pooler** address from **Connect**. Then run this on your own computer:
+
+   ```sh
+   npx pnpm@10.28.0 install
+   node scripts/staging-database.mjs <path to the certificate>
+   ```
+
+   It applies the migrations, gives `platform_api` and `agent_gateway` a login with a random password,
+   and checks both logins through the pooler. The addresses for Render go to `.env.staging.local`,
+   which git ignores. Running it again replaces both passwords.
+
+   To do it by hand, use `npx supabase@3.8.0 link` and `db push`, then `alter role <role> login;`
+   and `\password <role>` in `psql`, which keeps the password out of the query log. Through the
+   pooler the user name is `platform_api.<project-ref>`.
+
+Supabase users have reported trouble with custom roles on the shared pooler
+([one report](https://github.com/orgs/supabase/discussions/52542)). Both roles do work through
+Supavisor 2.10.6, the same pooler software, in a local Supabase stack (2026-12-25). The hosted pooler
+is not proven until the script passes there. If it fails, use a direct connection.
 
 ## 2. Render
 
@@ -51,9 +64,8 @@ account at Supabase, Render and Vercel. Prices were checked on 2026-12-25, so ch
 | Vercel   | $0 (Hobby)                                   | For personal, non-commercial use                                                                                       | Pro, about $20/month |
 
 1. Create a **separate** Supabase project and follow section 1. Turn off sign-ups and create your own user.
-2. Render connects over IPv4, so on Supabase's free plan use the pooler in session mode (port 5432) for
-   both database addresses. **Custom roles on the pooler are not proven.** Test both logins with `psql`
-   before you continue. If they fail, Supabase's paid IPv4 add-on gives a direct address.
+2. Render connects over IPv4, so on Supabase's free plan use the session pooler (port 5432), as in
+   section 1. If its login check fails, Supabase's paid IPv4 add-on gives a direct address.
 3. In Render, create a Blueprint and enter `render.staging.yaml` as its path. If the first call from Muse
    times out, change `plan` of the MCP service to `0.5c-512mb`, or open `/health/ready` just before.
 4. In Vercel, set the values from section 3 with `APP_ENV=preview`. Turn off Deployment Protection for
