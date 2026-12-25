@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { readWebEnvironment } from '@/lib/env-schema';
+
+const production = {
+  APP_ENV: 'production',
+  SUPABASE_URL: 'https://project.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abc',
+  API_URL: 'https://api.example.com',
+  MCP_URL: 'https://mcp.example.com',
+};
+const legacyKey = (role: string) =>
+  `x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.x`;
+
+describe('web environment', () => {
+  it('cannot run without sign-in outside development', () => {
+    expect(readWebEnvironment({ APP_ENV: 'development' }).supabase).toBeNull();
+    expect(() => readWebEnvironment({})).toThrow(/SUPABASE_URL: required in production/);
+    expect(readWebEnvironment(production).supabase).not.toBeNull();
+  });
+
+  it('rejects keys that bypass row level security', () => {
+    const withKey = (key: string) => () =>
+      readWebEnvironment({ ...production, SUPABASE_PUBLISHABLE_KEY: key });
+    expect(withKey('sb_secret_abc')).toThrow(/never a secret/);
+    expect(withKey(legacyKey('service_role'))).toThrow(/never a secret/);
+    expect(withKey(legacyKey('anon'))).not.toThrow();
+  });
+
+  it('keeps the name configurable', () => {
+    expect(readWebEnvironment({ ...production, APP_NAME: 'Relay' }).appName).toBe('Relay');
+  });
+});

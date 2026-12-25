@@ -1,0 +1,39 @@
+'use client';
+
+import { Activity, Unplug } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+
+const ITEMS = [
+  { href: '/agents', label: 'Agents', icon: Unplug },
+  { href: '/status', label: 'System status', icon: Activity },
+] as const;
+
+export function MainNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main">
+      <ul className="flex gap-1 md:flex-col">
+        {ITEMS.map(({ href, label, icon: Icon }) => {
+          const current = pathname === href;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={current ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring',
+                  current ? 'bg-secondary' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon aria-hidden="true" className="size-4" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

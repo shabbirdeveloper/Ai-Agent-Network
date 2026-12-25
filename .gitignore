@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local configuration and secrets. Only the examples are tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+supabase/.branches/
+supabase/.temp/
+.vercel/
+.DS_Store
+*.log
+
+supabase/signing_keys.json

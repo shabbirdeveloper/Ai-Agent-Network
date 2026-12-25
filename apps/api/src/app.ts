@@ -1,0 +1,66 @@
+import { classifyDatabaseError, type DatabaseErrorKind } from '@platform/database';
+import {
+  HttpError,
+  createServiceApp,
+  errorHandler,
+  healthRouter,
+  limitRequests,
+  notFound,
+  type Logger,
+} from '@platform/http';
+import express, { type Express } from 'express';
+import { credentialRoutes } from './routes/credentials.js';
+import { organizationRoutes } from './routes/organizations.js';
+import { createUserRoute, type UserRouteDependencies } from './user-route.js';
+
+export interface ApiDependencies extends UserRouteDependencies {
+  logger: Logger;
+  trustProxyHops: number;
+  requestsPerMinute?: number;
+}
+
+const DATABASE_ERRORS: Readonly<Record<DatabaseErrorKind, [number, string, string]>> = {
+  forbidden: [403, 'forbidden', 'You do not have permission to do that.'],
+  conflict: [409, 'conflict', 'Something with that name already exists.'],
+  not_found: [404, 'not_found', 'That item does not exist.'],
+  invalid: [400, 'invalid_request', 'The request is not valid.'],
+  unavailable: [503, 'database_unavailable', 'The database is not responding. Try again shortly.'],
+};
+
+function mapDatabaseError(error: unknown): HttpError | null {
+  const kind = classifyDatabaseError(error);
+  return kind && new HttpError(...DATABASE_ERRORS[kind]);
+}
+
+export function createApiApp({
+  logger,
+  trustProxyHops,
+  requestsPerMinute = 240,
+  database,
+  verifyUserToken,
+}: ApiDependencies): Express {
+  const app = createServiceApp(logger, trustProxyHops);
+  const userRoute = createUserRoute({ database, verifyUserToken });
+
+  app.use(
+    healthRouter({
+      service: 'api',
+      logger,
+      dependencies: {
+        database: database && (() => database.ping()),
+        authentication: verifyUserToken && (() => Promise.resolve()),
+      },
+    }),
+  );
+
+  // No CORS headers: browsers never call this API directly, the web app's server does.
+  app.use(
+    '/v1',
+    limitRequests(requestsPerMinute),
+    express.json({ limit: '32kb' }),
+    organizationRoutes(userRoute),
+    credentialRoutes(userRoute),
+  );
+  app.use(notFound, errorHandler(mapDatabaseError));
+  return app;
+}

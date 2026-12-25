@@ -1,0 +1,31 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+for (const path of ['/', '/agents', '/status', '/does-not-exist']) {
+  test(`${path} sends signed-out visitors to sign in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/sign-in$/);
+  });
+}
+
+test('ignores a forged session cookie', async ({ page, context, baseURL }) => {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const expires = Math.floor(Date.now() / 1000) + 3_600;
+  const token = `${encode({ alg: 'ES256', kid: 'x' })}.${encode({ sub: 'x', role: 'authenticated', exp: expires })}.c2ln`;
+  const session = { access_token: token, refresh_token: 'x', expires_at: expires, user: {} };
+  await context.addCookies([
+    { name: 'sb-localhost-auth-token', value: `base64-${encode(session)}`, url: baseURL ?? '' },
+  ]);
+  await page.goto('/agents');
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('reports a failed sign-in and keeps the email address', async ({ page }) => {
+  await page.goto('/sign-in');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByLabel('Email address').fill('person@example.com');
+  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('#sign-in-error')).toContainText('Sign-in is not responding');
+  await expect(page.getByLabel('Email address')).toHaveValue('person@example.com');
+});

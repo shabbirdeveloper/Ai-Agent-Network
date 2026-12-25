@@ -1,0 +1,65 @@
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AgentHub } from '@/components/agents/agent-hub';
+import { getAgentOverview } from '@/lib/platform-api';
+
+const signedIn = { state: 'signed_in', email: null, accessToken: 'token' } as const;
+const connection = {
+  agentId: '00000000-0000-4000-8000-000000000001',
+  agentName: 'My Muse',
+  provider: 'meta_muse',
+  status: 'connected',
+  verifiedAt: '2026-12-25T10:00:00Z',
+};
+const answer = (body: unknown, status = 200) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(Response.json(body, { status }))),
+  );
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const badges = () =>
+  screen.getAllByRole('group').map((card) => within(card).getByText(/connected$/i).textContent);
+
+describe('agent overview', () => {
+  it('shows all three agents as disconnected without contacting the API in preview', async () => {
+    answer({});
+    const { cards } = await getAgentOverview({ state: 'preview' });
+    expect(fetch).not.toHaveBeenCalled();
+    render(<AgentHub appName="Test" cards={cards} />);
+    for (const name of ['Muse AI', 'Claude Duet', 'ChatGPT Dots']) {
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    }
+    expect(badges()).toEqual(['Disconnected', 'Disconnected', 'Disconnected']);
+  });
+
+  it('shows connected only when the API reports a verified connection', async () => {
+    answer({ connections: [connection] });
+    const { cards } = await getAgentOverview(signedIn);
+    render(<AgentHub appName="Test" cards={cards} />);
+    expect(badges()).toEqual(['Connected', 'Disconnected', 'Disconnected']);
+  });
+
+  it.each([
+    ['an unverified claim', { connections: [{ ...connection, verifiedAt: null }] }, 200, true],
+    ['an error', { error: {} }, 500, false],
+    ['an unexpected body', { connections: [{ status: 'connected' }] }, 200, false],
+  ])('stays disconnected after %s', async (_label, body, status, loaded) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    answer(body, status);
+    const overview = await getAgentOverview(signedIn);
+    expect(overview.statusLoaded).toBe(loaded);
+    expect(overview.cards.some((card) => card.connected)).toBe(false);
+  });
+
+  it('renders agent names as text, never as markup', async () => {
+    answer({ connections: [{ ...connection, agentName: '<img src=x onerror=alert(1)>' }] });
+    const { cards } = await getAgentOverview(signedIn);
+    const { container } = render(<AgentHub appName="Test" cards={cards} />);
+    expect(container.querySelector('img')).toBeNull();
+  });
+});

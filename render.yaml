@@ -1,0 +1,47 @@
+# Render Blueprint for the API and MCP server. Nothing deploys until someone creates a Blueprint
+# from this file in the Render dashboard. Check the plan and its price before you do.
+#
+# Values marked "sync: false" are asked for once in the dashboard and never stored in git.
+
+previews:
+  generation: 'off'
+
+services:
+  - type: web
+    name: agent-platform-api
+    runtime: node
+    plan: 0.5c-512mb
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter "@platform/api..." && pnpm --filter "@platform/api..." run build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health/ready
+    autoDeployTrigger: 'off'
+    buildFilter:
+      paths: [apps/api/**, packages/**, pnpm-lock.yaml, pnpm-workspace.yaml, render.yaml]
+    envVars:
+      - { key: NODE_VERSION, value: '22.24.0' }
+      - { key: APP_ENV, value: production }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: TRUST_PROXY_HOPS, value: '1' }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: API_DATABASE_URL, sync: false }
+      - { key: DATABASE_CA_CERT, sync: false }
+
+  - type: web
+    name: agent-platform-mcp
+    runtime: node
+    plan: 0.5c-512mb
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter "@platform/mcp..." && pnpm --filter "@platform/mcp..." run build
+    startCommand: node apps/mcp/dist/main.js
+    healthCheckPath: /health/ready
+    autoDeployTrigger: 'off'
+    buildFilter:
+      paths: [apps/mcp/**, packages/**, pnpm-lock.yaml, pnpm-workspace.yaml, render.yaml]
+    envVars:
+      - { key: NODE_VERSION, value: '22.24.0' }
+      - { key: APP_ENV, value: production }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: TRUST_PROXY_HOPS, value: '1' }
+      # The public host name only, such as agent-platform-mcp.onrender.com
+      - { key: MCP_ALLOWED_HOSTS, sync: false }
+      - { key: AGENT_GATEWAY_DATABASE_URL, sync: false }
+      - { key: DATABASE_CA_CERT, sync: false }
