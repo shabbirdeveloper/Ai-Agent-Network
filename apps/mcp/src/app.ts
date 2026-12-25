@@ -6,7 +6,7 @@ import {
 } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import type { AppEnvironment } from '@platform/config';
+import { REQUIRED_SCOPE } from '@platform/contracts';
 import {
   createServiceApp,
   errorHandler,
@@ -18,16 +18,18 @@ import {
 import type { AgentAuthenticator } from '@platform/security';
 import express, { type Express } from 'express';
 import { mcpResource } from '@platform/oauth';
-import { REQUIRED_SCOPE, createTokenVerifier } from './authentication.js';
+import { createTokenVerifier, toolCaller } from './authentication.js';
 import { oauthRoutes, type OAuthOptions } from './oauth/routes.js';
 import { buildMcpServer } from './server.js';
+import { requireToolPermission } from './tool-permission.js';
+import type { ToolRunner } from './tools/runner.js';
 
 export interface McpAppOptions {
-  environment: AppEnvironment;
   logger: Logger;
   allowedHosts: string[];
   trustProxyHops: number;
   authenticators: readonly AgentAuthenticator[];
+  toolRunner: ToolRunner;
   /** OAuth sign-in for agents, or null when no database is configured to hold it. */
   oauth: OAuthOptions | null;
   /** Database health check, or null when no database is configured. */
@@ -41,26 +43,38 @@ export interface McpApp {
 }
 
 export function createMcpApp({
-  environment,
   logger,
   allowedHosts,
   trustProxyHops,
   authenticators,
+  toolRunner,
   oauth,
   checkDatabase,
   requestsPerMinute = 120,
 }: McpAppOptions): McpApp {
   // Stateless: a fresh server per request, so instances can be added or replaced freely.
-  const handler = createMcpHandler(({ authInfo }) => buildMcpServer(environment, authInfo), {
-    onerror: (error) => {
-      logger.warn({ err: error }, 'MCP request failed');
+  const handler = createMcpHandler(
+    ({ authInfo }) => buildMcpServer(authInfo, toolCaller(authInfo), toolRunner),
+    {
+      onerror: (error) => {
+        logger.warn({ err: error }, 'MCP request failed');
+      },
+      // No tool sends progress, so one JSON answer is enough.
+      responseMode: 'json',
+      // The tool list never changes during a connection, so there is nothing to subscribe to.
+      maxSubscriptions: 0,
     },
-  });
+  );
   const handleMcp = toNodeHandler(handler, {
     onerror: (error) => {
       logger.error({ err: error }, 'MCP adapter failed');
     },
   });
+
+  // Tells a client that is not signed in where to start.
+  const resourceMetadataUrl = oauth
+    ? getOAuthProtectedResourceMetadataUrl(new URL(mcpResource(oauth.mcpOrigin)))
+    : undefined;
 
   const app = createServiceApp(logger, trustProxyHops);
   // Health checks come first because hosting platforms may probe by internal host name.
@@ -76,15 +90,11 @@ export function createMcpApp({
     requireBearerAuth({
       verifier: createTokenVerifier(authenticators, oauth?.service ?? null),
       requiredScopes: [REQUIRED_SCOPE],
-      // Tells a client that is not signed in where to start.
-      ...(oauth && {
-        resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(
-          new URL(mcpResource(oauth.mcpOrigin)),
-        ),
-      }),
+      ...(resourceMetadataUrl && { resourceMetadataUrl }),
     }),
     // Bodies are parsed only after the caller has been authenticated.
     express.json({ limit: '64kb' }),
+    requireToolPermission(toolRunner, resourceMetadataUrl),
     async (req, res) => {
       await handleMcp(req, res, req.body);
     },

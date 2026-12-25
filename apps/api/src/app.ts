@@ -12,6 +12,7 @@ import type { AuthorizationServer } from '@platform/oauth';
 import express, { type Express } from 'express';
 import { connectionRoutes } from './routes/connections.js';
 import { credentialRoutes } from './routes/credentials.js';
+import { linkRoutes } from './routes/links.js';
 import { organizationRoutes } from './routes/organizations.js';
 import { createUserRoute, type UserRouteDependencies } from './user-route.js';
 
@@ -65,6 +66,7 @@ export function createApiApp({
     organizationRoutes(userRoute),
     credentialRoutes(userRoute),
     connectionRoutes(userRoute, authorizationServer),
+    linkRoutes(userRoute),
   );
   app.use(notFound, errorHandler(mapDatabaseError));
   return app;

@@ -42,7 +42,7 @@ For preview deployments, use `APP_ENV=preview` and a separate Supabase project.
 - [ ] `/health/ready` returns `ready` on both services.
 - [ ] `/v1/organizations` without a token returns 401.
 - [ ] `/mcp` without a credential returns 401 with a `resource_metadata` address that loads over https,
-      and with one lists no `ping` tool.
+      and with one lists only the tools that were granted.
 - [ ] A user in one organization cannot see another's agents.
 - [ ] Branch protection requires the CI workflow.
 
