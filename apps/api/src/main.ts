@@ -31,6 +31,7 @@ startServer({
     trustProxyHops: env.TRUST_PROXY_HOPS,
     database,
     verifyUserToken,
+    webOrigin: env.WEB_PUBLIC_URL,
     authorizationServer: {
       issuer: env.MCP_PUBLIC_URL,
       resource: mcpResource(env.MCP_PUBLIC_URL),

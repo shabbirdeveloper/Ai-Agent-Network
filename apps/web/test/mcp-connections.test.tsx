@@ -34,6 +34,8 @@ const link: AgentLink = {
   state: 'verified',
   scopes: ['mcp:connect', 'tasks:read'],
   verifiedAt: AT,
+  pingVerifiedAt: null,
+  clientName: null,
   lastSuccess: null,
   lastFailure: null,
   reportedStatus: null,

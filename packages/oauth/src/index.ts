@@ -1,4 +1,5 @@
 export * from './authorization-request.js';
+export * from './client-name.js';
 export * from './clients.js';
 export * from './metadata-document.js';
 export * from './public-fetch.js';

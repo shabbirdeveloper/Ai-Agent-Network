@@ -51,7 +51,29 @@ export function linkState(facts: LinkFacts, now: Date): LinkState {
     : 'verified';
 }
 
+/** Test clients in this repository call themselves this, so that the dashboard can say so. */
+export const SIMULATED_CLIENT_NAME = 'mock-mcp-client';
+export const isSimulatedClient = (clientName: string | null) =>
+  clientName?.startsWith(SIMULATED_CLIENT_NAME) ?? false;
+
 const timestamp = z.iso.datetime({ offset: true });
+
+export const CONNECTION_STEPS = ['initialized', 'tools_listed'] as const;
+export type ConnectionStepName = (typeof CONNECTION_STEPS)[number];
+
+/** One protocol step that a client reached with one credential. */
+export const connectionStepSchema = z.object({
+  credentialId: z.uuid(),
+  step: z.enum(CONNECTION_STEPS),
+  /** Untrusted text supplied by the client. */
+  clientName: z.string().nullable(),
+  clientVersion: z.string().nullable(),
+  protocolVersion: z.string().nullable(),
+  occurrences: z.int(),
+  firstAt: timestamp,
+  lastAt: timestamp,
+});
+export type ConnectionStep = z.infer<typeof connectionStepSchema>;
 
 export const agentLinkSchema = z.object({
   agentId: z.uuid(),
@@ -64,6 +86,10 @@ export const agentLinkSchema = z.object({
   /** Permissions that live access holds right now. */
   scopes: z.array(agentScopeSchema),
   verifiedAt: timestamp.nullable(),
+  /** When access that is live now first completed the ping tool. */
+  pingVerifiedAt: timestamp.nullable(),
+  /** What the client calls itself. Untrusted, and no proof of which product it is. */
+  clientName: z.string().nullable(),
   lastSuccess: z.object({ tool: z.string(), at: timestamp }).nullable(),
   lastFailure: z.object({ kind: securityEventKindSchema, at: timestamp }).nullable(),
   /** What the agent says about itself. A claim, not a measurement. */

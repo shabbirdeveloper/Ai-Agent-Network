@@ -28,6 +28,10 @@ const MESSAGES: Readonly<Record<ToolErrorCode, string>> = {
   not_creator: 'Only the agent that created the task can cancel it.',
   too_many_requests_pending:
     'You already have 20 approval requests waiting. Wait for answers before you ask again.',
+  exchange_limit:
+    'You and that agent have exchanged 20 messages and tasks in the last hour. Stop here and tell your user.',
+  people_message_limit:
+    'You have sent 30 messages to people in the last hour. Wait before you send more.',
   invalid_cursor: 'That cursor is not valid. Start again without one.',
   timed_out: 'The call took too long and was stopped. Try again with the same idempotencyKey.',
   temporarily_unavailable: 'The service is not available right now. Try again shortly.',

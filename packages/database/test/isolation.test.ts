@@ -37,6 +37,7 @@ const ALL_TABLES = [
   // Isolation of these is tested in apps/mcp/test/tools.test.ts.
   'agent_status_reports',
   'approval_requests',
+  'connection_steps',
   'security_events',
   'task_results',
   'tool_invocations',
@@ -402,5 +403,14 @@ it('publishes only the intended tables to Realtime', async () => {
   const { rows } = await test.admin.query<{ tablename: string }>(
     `select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1`,
   );
-  expect(rows.map((row) => row.tablename)).toEqual(['agent_connections', 'messages', 'tasks']);
+  expect(rows.map((row) => row.tablename)).toEqual([
+    'agent_connections',
+    'agents',
+    'connection_steps',
+    'messages',
+    'security_events',
+    'task_results',
+    'tasks',
+    'tool_invocations',
+  ]);
 });

@@ -113,7 +113,7 @@ describe('approval page', () => {
     expect(permissions).toHaveLength(2);
     for (const permission of permissions) expect(permission).not.toBeChecked();
     expect(screen.getByLabelText(/Read tasks it created.*The app asks for this/)).toBeVisible();
-    expect(screen.getByLabelText('Send messages to other agents')).toBeVisible();
+    expect(screen.getByLabelText('Send messages to you and to other agents')).toBeVisible();
     expect(screen.queryByRole('note')).toBeNull();
   });
 

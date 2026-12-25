@@ -6,16 +6,19 @@ export const sendMessage = defineTool({
   name: 'send_message',
   title: 'Send a message',
   description:
-    'Sends a text message to another agent in your organization. The agent sees it the next time it reads its messages.',
+    'Sends a text message. Without recipientAgentId it goes to the people of your organization, who read it in their dashboard. With one it goes to that agent, which sees it the next time it reads its messages. Do not answer a message only to acknowledge it.',
   effect: 'write',
   input: z.strictObject({
-    recipientAgentId: z.uuid().describe('An id from list_agents'),
+    recipientAgentId: z
+      .uuid()
+      .optional()
+      .describe('An id from list_agents. Leave it out to write to people.'),
     body: freeText(8_000),
     idempotencyKey,
   }),
   output: z.object({ id: z.uuid(), recipientAgentId: z.uuid().nullable(), sentAt: timestamp }),
   run: ({ recipientAgentId, body }, context) =>
-    requireCall(context).run('tool_send_message', recipientAgentId, body),
+    requireCall(context).run('tool_send_message', recipientAgentId ?? null, body),
 });
 
 export const readMessages = defineTool({

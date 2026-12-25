@@ -56,6 +56,7 @@ async function listen(options: Partial<ToolRunnerOptions> = {}): Promise<string>
     allowedHosts: ['127.0.0.1'],
     trustProxyHops: 0,
     checkDatabase: null,
+    recordStep: null,
     oauth: null,
     requestsPerMinute: 10_000,
     toolRunner: createToolRunner({

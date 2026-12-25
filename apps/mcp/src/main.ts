@@ -1,5 +1,9 @@
 import { AGENT_SCOPES } from '@platform/contracts';
-import { authenticateAgent, createPostgresDatabase } from '@platform/database';
+import {
+  authenticateAgent,
+  createPostgresDatabase,
+  recordConnectionStep,
+} from '@platform/database';
 import { createLogger, startServer } from '@platform/http';
 import { mcpResource } from '@platform/oauth';
 import type { AgentAuthenticator } from '@platform/security';
@@ -40,6 +44,10 @@ const { app, close } = createMcpApp({
   trustProxyHops: env.TRUST_PROXY_HOPS,
   authenticators,
   toolRunner: createToolRunner({ database, resource: mcpResource(env.MCP_PUBLIC_URL), logger }),
+  recordStep:
+    database &&
+    ((proof, reached) =>
+      recordConnectionStep(database, proof, mcpResource(env.MCP_PUBLIC_URL), reached)),
   oauth: database && {
     mcpOrigin: env.MCP_PUBLIC_URL,
     webOrigin: env.WEB_PUBLIC_URL,

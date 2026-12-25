@@ -10,9 +10,11 @@ import {
 } from '@platform/http';
 import type { AuthorizationServer } from '@platform/oauth';
 import express, { type Express } from 'express';
+import { agentRoutes } from './routes/agents.js';
 import { connectionRoutes } from './routes/connections.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { linkRoutes } from './routes/links.js';
+import { museRoutes } from './routes/muse.js';
 import { organizationRoutes } from './routes/organizations.js';
 import { createUserRoute, type UserRouteDependencies } from './user-route.js';
 
@@ -20,6 +22,8 @@ export interface ApiDependencies extends UserRouteDependencies {
   logger: Logger;
   trustProxyHops: number;
   authorizationServer: AuthorizationServer;
+  /** Address of the dashboard, where people approve connections. */
+  webOrigin: string;
   requestsPerMinute?: number;
 }
 
@@ -40,6 +44,7 @@ export function createApiApp({
   logger,
   trustProxyHops,
   authorizationServer,
+  webOrigin,
   requestsPerMinute = 240,
   database,
   verifyUserToken,
@@ -67,6 +72,8 @@ export function createApiApp({
     credentialRoutes(userRoute),
     connectionRoutes(userRoute, authorizationServer),
     linkRoutes(userRoute),
+    agentRoutes(userRoute),
+    museRoutes(userRoute, { mcpOrigin: authorizationServer.issuer, webOrigin }),
   );
   app.use(notFound, errorHandler(mapDatabaseError));
   return app;

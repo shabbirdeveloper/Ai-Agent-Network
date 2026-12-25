@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, Cable, Unplug } from 'lucide-react';
+import { Activity, Cable, PlugZap, Unplug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 const ITEMS = [
   { href: '/agents', label: 'Agents', icon: Unplug },
   { href: '/connections', label: 'Connections', icon: Cable },
+  { href: '/integrations/muse', label: 'Muse AI', icon: PlugZap },
   { href: '/status', label: 'System status', icon: Activity },
 ] as const;
 
@@ -15,7 +16,7 @@ export function MainNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main">
-      <ul className="flex gap-1 md:flex-col">
+      <ul className="flex flex-wrap gap-1 md:flex-col">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const current = pathname === href || pathname.startsWith(`${href}/`);
           return (

@@ -131,6 +131,7 @@ beforeAll(async () => {
     authenticators: [],
     checkDatabase: null,
     requestsPerMinute: 1_000,
+    recordStep: null,
     oauth: {
       mcpOrigin: origin,
       webOrigin: WEB,

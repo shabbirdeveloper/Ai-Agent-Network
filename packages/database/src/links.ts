@@ -4,6 +4,7 @@ import {
   type AgentProvider,
   type AgentScope,
   type ApprovalRequest,
+  type ConnectionStep,
   type SecurityEvent,
   type SecurityEventKind,
   type ToolActivity,
@@ -32,6 +33,8 @@ export async function listAgentLinks(tx: Queryable): Promise<AgentLink[]> {
     last_failure_kind: SecurityEventKind | null;
     revoked_at: Date | null;
     expired_at: Date | null;
+    ping_verified_at: Date | null;
+    client_name: string | null;
     state: 'idle' | 'working' | 'blocked' | null;
     note: string | null;
     reported_at: Date | null;
@@ -68,6 +71,8 @@ export async function listAgentLinks(tx: Queryable): Promise<AgentLink[]> {
     ),
     scopes: row.scopes,
     verifiedAt: iso(row.verified_at),
+    pingVerifiedAt: iso(row.ping_verified_at),
+    clientName: row.client_name,
     lastSuccess:
       row.last_success_at && row.last_success_tool
         ? { tool: row.last_success_tool, at: row.last_success_at.toISOString() }
@@ -124,6 +129,40 @@ export async function listToolActivity(
     })),
     nextBefore: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
   };
+}
+
+/** Protocol steps that clients reached for one agent, latest first. */
+export async function listConnectionSteps(
+  tx: Queryable,
+  owner: CredentialOwner,
+): Promise<ConnectionStep[]> {
+  const { rows } = await tx.query<{
+    credential_id: string;
+    step: ConnectionStep['step'];
+    client_name: string | null;
+    client_version: string | null;
+    protocol_version: string | null;
+    occurrences: number;
+    first_at: Date;
+    last_at: Date;
+  }>(
+    `select credential_id, step, client_name, client_version, protocol_version, occurrences,
+            first_at, last_at
+     from public.connection_steps
+     where organization_id = $1 and agent_id = $2
+     order by last_at desc, step desc limit 50`,
+    [owner.organizationId, owner.agentId],
+  );
+  return rows.map((row) => ({
+    credentialId: row.credential_id,
+    step: row.step,
+    clientName: row.client_name,
+    clientVersion: row.client_version,
+    protocolVersion: row.protocol_version,
+    occurrences: row.occurrences,
+    firstAt: row.first_at.toISOString(),
+    lastAt: row.last_at.toISOString(),
+  }));
 }
 
 /** Failed sign-ins and refused calls of one agent, newest first. */

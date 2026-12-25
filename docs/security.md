@@ -1,6 +1,7 @@
 # Security implementation report
 
-Modules 00, 01 and 02, 2026-12-25. The Module 02 specification stops in the middle of its own security
+Modules 00 to 03, 2026-12-25. Module 03 has its own report in
+[integrations/muse-security.md](integrations/muse-security.md). The Module 02 specification stops in the middle of its own security
 section, so Module 02 is measured here against the Module 00 requirements.
 
 ## Requirements
@@ -35,7 +36,7 @@ an append-only audit log.
 | Misleading app name                       | The page shows the real destination host, says whether anyone vouches for the name, and strips invisible characters.              | `connections.test.tsx`                   |
 | Internal requests through client metadata | Signed-in people only, public addresses only, checked address is the one connected to, no redirects, 5 seconds, 32 KB.            | `oauth.test.ts`                          |
 | Mix-up between servers                    | The issuer is part of every answer (RFC 9207).                                                                                    | `oauth.test.ts`                          |
-| A test tool shown as a real provider      | Provider status needs the vendor's documented sign-in address.                                                                    | `api.test.ts`, `agent-overview.test.tsx` |
+| A test tool shown as a real provider      | Provider status needs a sign-in address on the vendor's own host.                                                                 | `api.test.ts`, `agent-overview.test.tsx` |
 
 ## Tools for agents
 
@@ -69,8 +70,9 @@ an append-only audit log.
 - The migrations were also applied by a non-superuser, as on Supabase, to a database whose `auth`
   schema came from Supabase's own open-source Auth server. That server, compiled locally, issued ES256 tokens for a
   full run: browser sign-in, API, database, agent token, MCP `ping`, revocation, sign-out.
-- **Not tested:** a hosted Supabase project, Supabase's connection pooler, Realtime delivery, the
-  Docker-based local stack, Render, Vercel, and Windows.
+- **Not tested:** a hosted Supabase project, Supabase's connection pooler, Render, Vercel, and Windows.
+
+- Module 03 ran against Supabase's local Docker stack, with its real Auth server and Realtime.
 
 ## Known limits
 
@@ -89,8 +91,8 @@ an append-only audit log.
    Changes made through tools show the agent.
 8. **Connections belong to the organization.** They continue when the person who approved them loses
    the admin role. Another admin can end them.
-9. **Fixed credentials do not change the status on the Agents page.** Only OAuth connections do. The
-   Connections page covers both.
+9. **A fixed credential never shows as "Connected" on the Agents page.** Only OAuth connections do. For
+   Muse the page says "Verified by token" after a ping.
 10. **A refresh token copied and used within 30 seconds of its owner** is not detected at once. The
     allowance keeps a lost answer from ending a connection.
 11. **Tool call records are never deleted.** Decide on a retention period before heavy use.

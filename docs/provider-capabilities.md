@@ -28,8 +28,8 @@ must offer each client is in [provider-compatibility.md](provider-compatibility.
 
 ## Could not be confirmed
 
-1. **Muse:** the Meta Help Center page on connectors returned no text, and `platform.muse.ai/docs`
-   did not load. Details on custom servers come from third parties, not Meta.
+1. **Muse:** Meta's page on custom connectors does not mention MCP. That a custom MCP server works comes
+   from users' reports. The current state is in [integrations/muse-ai.md](integrations/muse-ai.md).
 2. **Duet:** Anthropic's Duet pages do not mention custom connectors or MCP.
 3. **Dots:** OpenAI's dot guides do not mention custom MCP servers. One user reported on
    2026-12-16 that theirs worked in a dot [9]. OpenAI had not replied when we read the thread.
