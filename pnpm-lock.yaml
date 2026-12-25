@@ -206,6 +206,9 @@ importers:
       '@platform/http':
         specifier: workspace:*
         version: link:../../packages/http
+      '@platform/oauth':
+        specifier: workspace:*
+        version: link:../../packages/oauth
       '@platform/security':
         specifier: workspace:*
         version: link:../../packages/security
@@ -264,6 +267,9 @@ importers:
       '@platform/http':
         specifier: workspace:*
         version: link:../../packages/http
+      '@platform/oauth':
+        specifier: workspace:*
+        version: link:../../packages/oauth
       '@platform/security':
         specifier: workspace:*
         version: link:../../packages/security
@@ -492,6 +498,34 @@ importers:
       '@types/express':
         specifier: 'catalog:'
         version: 5.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.8
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@31.3.0)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/oauth:
+    dependencies:
+      '@platform/config':
+        specifier: workspace:*
+        version: link:../config
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@platform/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8

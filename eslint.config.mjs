@@ -47,7 +47,13 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['@platform/database', '@platform/database/*', '@platform/security', 'pg'],
+              group: [
+                '@platform/database',
+                '@platform/database/*',
+                '@platform/oauth',
+                '@platform/security',
+                'pg',
+              ],
               message:
                 'The web app talks to the API. It must not hold database or credential code.',
             },

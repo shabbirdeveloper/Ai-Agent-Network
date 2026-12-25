@@ -24,6 +24,8 @@ paid, so check the price first.
 
 - `TRUST_PROXY_HOPS` is set to 1, which is an assumption. After the first deploy, confirm that rate
   limits count separate visitors separately, and adjust it if not.
+- `MCP_PUBLIC_URL` must be identical in both services and is the address agents add, without `/mcp`.
+  Changing it later ends every agent connection. `WEB_PUBLIC_URL` is the dashboard's address.
 - Run one instance per service. Rate limits are counted in memory.
 
 ## 3. Vercel
@@ -39,7 +41,8 @@ For preview deployments, use `APP_ENV=preview` and a separate Supabase project.
 
 - [ ] `/health/ready` returns `ready` on both services.
 - [ ] `/v1/organizations` without a token returns 401.
-- [ ] `/mcp` without a credential returns 401, and with one lists no `ping` tool.
+- [ ] `/mcp` without a credential returns 401 with a `resource_metadata` address that loads over https,
+      and with one lists no `ping` tool.
 - [ ] A user in one organization cannot see another's agents.
 - [ ] Branch protection requires the CI workflow.
 

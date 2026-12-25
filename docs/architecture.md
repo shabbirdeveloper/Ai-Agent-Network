@@ -18,8 +18,8 @@ flowchart LR
   web[apps/web<br/>Next.js, Vercel] -- user access token --> api[apps/api<br/>Express, Render]
   web -- sign-in --> auth[Supabase Auth]
   api -- "platform_api role, RLS as the user" --> db[(Supabase Postgres)]
-  agents([Muse, Duet, Dots<br/>not connected yet]) -. scoped credential .-> mcp[apps/mcp<br/>MCP server, Render]
-  mcp -- "agent_gateway role, one function" --> db
+  agents([Muse, Duet, Dots<br/>not connected yet]) -. OAuth or scoped credential .-> mcp[apps/mcp<br/>MCP server, Render]
+  mcp -- "agent_gateway role, five functions" --> db
 ```
 
 | Part       | Holds                            | Never holds                                |
@@ -43,29 +43,58 @@ with those claims, and lets row level security decide what is visible.
 order, and only then reads the body. The MCP SDK builds a new server for each request with only the
 tools that credential's scopes allow.
 
+## Connecting an agent
+
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant M as MCP server
+  participant W as Dashboard
+  participant P as API
+  A->>M: POST /mcp
+  M-->>A: 401 with metadata address
+  A->>M: Read metadata, register if needed
+  A->>W: Open /connect in the person's browser
+  W->>P: Check the request (signed in)
+  Note over W: Person picks the agent and approves
+  W->>P: Approve
+  P-->>W: Address with a one-time code
+  W-->>A: Redirect with code, state and issuer
+  A->>M: POST /oauth/token with PKCE verifier
+  M-->>A: Access and refresh token
+  A->>M: POST /mcp with the access token
+  Note over M: First accepted request marks it connected
+```
+
+The MCP server is the issuer and handles everything clients call. The dashboard and API handle
+everything a person decides. `packages/oauth` holds the rules that both use.
+
+The API validates the raw request when it is shown and again when it is decided. Nothing is stored
+until a signed-in owner or admin approves, so strangers can neither fill the database nor make the
+server fetch addresses.
+
+An agent has at most one active connection. A new one replaces the old one when its code is
+exchanged. The provider counts as connected only if the code went to an address that its vendor
+documents (`signInCallbacks` in `packages/contracts`). Meta has published none for Muse, so Muse
+stays disconnected on the dashboard until its address has been observed and added.
+
 ## Decisions
 
-| Decision                                        | Why                                                                                                                                     |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP SDK v2 (`@modelcontextprotocol/server` 2.6) | It is the stable line and implements the 2026-07-28 protocol. v1's `@modelcontextprotocol/sdk` is not installed, so the two cannot mix. |
-| Stateless Streamable HTTP                       | No session affinity, so instances can be replaced freely. One endpoint also serves 2025-era clients.                                    |
-| Separate API and MCP services                   | They face different callers and have different database rights. A flaw in one does not grant the other's access.                        |
-| Two Postgres roles instead of the secret key    | The secret key bypasses row level security. These roles cannot.                                                                         |
-| Web calls the API only from its server          | No service address or CORS rule is exposed to browsers.                                                                                 |
-| Hashed, high-entropy agent tokens               | A database leak does not reveal a usable token.                                                                                         |
-| ESLint 10, TypeScript 6.0                       | TypeScript 7 is out, but `typescript-eslint` 8.77 supports only versions below 6.1. ESLint 9 is no longer supported.                    |
-| No Redis yet                                    | Nothing needs it. It becomes necessary for rate limits shared by several instances, queues, and MCP event fan-out.                      |
-
-## Adding OAuth for agents
-
-`AgentAuthenticator` in `packages/security` is the seam. An OAuth module adds an authenticator for
-access tokens issued for this server, publishes protected resource metadata with the SDK's
-`mcpAuthMetadataRouter`, and passes `resourceMetadataUrl` to `requireBearerAuth` so that clients can
-discover the sign-in page. `createTokenVerifier` currently accepts only our own token format, so it
-must be extended at the same time. Tools and scopes do not change.
+| Decision                                                        | Why                                                                                                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP SDK v2 (`@modelcontextprotocol/server` 2.6)                 | It is the stable line and implements the 2026-07-28 protocol. v1's `@modelcontextprotocol/sdk` is not installed, so the two cannot mix.     |
+| Stateless Streamable HTTP                                       | No session affinity, so instances can be replaced freely. One endpoint also serves 2025-era clients.                                        |
+| Separate API and MCP services                                   | They face different callers and have different database rights. A flaw in one does not grant the other's access.                            |
+| Two Postgres roles instead of the secret key                    | The secret key bypasses row level security. These roles cannot.                                                                             |
+| Web calls the API only from its server                          | No service address or CORS rule is exposed to browsers.                                                                                     |
+| Hashed, high-entropy agent tokens                               | A database leak does not reveal a usable token.                                                                                             |
+| Own OAuth endpoints, not Supabase's OAuth server                | Supabase's tokens are full user tokens. An agent holding one could call the API and database as that person. Ours open only the MCP server. |
+| Opaque tokens, looked up per request                            | Ending a connection works on the next request. Signed tokens would stay valid until they expire.                                            |
+| Client ID metadata documents, plus registration without storage | The first is what the MCP specification prefers. Dynamic registration is deprecated but Claude and others still fall back to it.            |
+| ESLint 10, TypeScript 6.0                                       | TypeScript 7 is out, but `typescript-eslint` 8.77 supports only versions below 6.1. ESLint 9 is no longer supported.                        |
+| No Redis yet                                                    | Nothing needs it. It becomes necessary for rate limits shared by several instances, queues, and MCP event fan-out.                          |
 
 ## Not built, on purpose
 
-Real provider connections, OAuth for agents, meetings, messaging and task tools, workflows,
-invitations, and screens for creating organizations and agents. The tables for messages and tasks
-exist, but no app reads or writes them yet.
+Real provider connections, meetings, messaging and task tools, workflows, invitations, and member
+management. The tables for messages and tasks exist, but no app reads or writes them yet.

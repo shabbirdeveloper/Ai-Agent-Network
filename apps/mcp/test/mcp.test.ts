@@ -32,6 +32,7 @@ async function listen(overrides: Partial<McpAppOptions> = {}): Promise<string> {
     allowedHosts: ['127.0.0.1'],
     trustProxyHops: 0,
     checkDatabase: null,
+    oauth: null,
     requestsPerMinute: 1_000,
     authenticators: [
       {
@@ -218,6 +219,8 @@ describe('local test credential', () => {
     const production = {
       APP_ENV: 'production',
       MCP_ALLOWED_HOSTS: 'mcp.example.com',
+      MCP_PUBLIC_URL: 'https://mcp.example.com',
+      WEB_PUBLIC_URL: 'https://app.example.com',
       AGENT_GATEWAY_DATABASE_URL: 'postgres://agent_gateway:x@db.example.com/postgres',
     };
     expect(readMcpEnvironment(production).MCP_ALLOWED_HOSTS).toEqual(['mcp.example.com']);
@@ -226,5 +229,8 @@ describe('local test credential', () => {
       /MCP_DEV_CREDENTIAL: must not be set/,
     );
     expect(() => readMcpEnvironment({})).toThrow(/MCP_ALLOWED_HOSTS/);
+    expect(() =>
+      readMcpEnvironment({ ...production, MCP_PUBLIC_URL: 'https://other.example.com' }),
+    ).toThrow(/MCP_PUBLIC_URL: must use a host/);
   });
 });

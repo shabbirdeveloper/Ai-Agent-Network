@@ -3,12 +3,14 @@ import {
   AGENT_PROVIDERS,
   PROVIDER_CATALOG,
   agentConnectionSchema,
-  isVerifiedConnection,
+  isProviderConnected,
   readinessSchema,
+  type AgentConnection,
   type ProviderDefinition,
   type Readiness,
 } from '@platform/contracts';
 import { z } from 'zod';
+import { callApi } from './api-client';
 import { webEnvironment } from './env';
 import type { Session } from './session';
 
@@ -23,6 +25,8 @@ export interface ProviderCard {
 
 export interface AgentOverview {
   cards: ProviderCard[];
+  /** Every registered agent the person can see. */
+  agents: AgentConnection[];
   /** False when live state could not be loaded. Cards then show as disconnected. */
   statusLoaded: boolean;
 }
@@ -30,13 +34,7 @@ export interface AgentOverview {
 const connectionsResponse = z.object({ connections: z.array(agentConnectionSchema) });
 
 async function loadConnections(accessToken: string) {
-  const response = await fetch(`${webEnvironment().apiUrl}/v1/connections`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`API answered ${response.status}`);
-  return connectionsResponse.parse(await response.json()).connections;
+  return (await callApi(accessToken, connectionsResponse, 'GET', '/connections')).connections;
 }
 
 export async function getAgentOverview(session: Session): Promise<AgentOverview> {
@@ -52,11 +50,12 @@ export async function getAgentOverview(session: Session): Promise<AgentOverview>
   }
   return {
     statusLoaded,
+    agents: connections,
     cards: AGENT_PROVIDERS.map((id) => {
       const own = connections.filter((connection) => connection.provider === id);
       return {
         provider: PROVIDER_CATALOG[id],
-        connected: own.some(isVerifiedConnection),
+        connected: own.some(isProviderConnected),
         agentNames: own.map((connection) => connection.agentName),
       };
     }),

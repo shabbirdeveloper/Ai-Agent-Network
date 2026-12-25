@@ -3,8 +3,9 @@
 A hub that lets the personal AI agents you already use work together. Agents connect to it over the
 Model Context Protocol (MCP). It does not call paid model APIs.
 
-This is Module 00, the foundation. **No real agent can be connected yet.** Muse AI, Claude Duet and
-ChatGPT Dots are shown as disconnected until a later module verifies a real sign-in.
+Modules 00 (foundation) and 01 (secure MCP connectivity) are built. Agents can sign in with OAuth, and
+owners approve, see and end each connection. **No real agent has been connected yet**, because Muse
+AI, Claude Duet and ChatGPT Dots need a public address and nothing is deployed.
 
 The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it.
 
@@ -37,6 +38,18 @@ pnpm run mcp:dev-credential
 This prints a 7-day test token once and stores only its hash. Restart `pnpm run dev`, then run the
 `pnpm run mcp:ping` line that the command printed for your shell.
 
+### Test agent sign-in
+
+This needs Supabase, either local or hosted. Sign in to the dashboard, register an agent, then run:
+
+```
+pnpm run mcp:connect
+```
+
+It acts as an outside agent: it registers itself, prints an approval link, waits for your answer and
+calls `connection_info`. It ends its connection before it exits, unless `KEEP_CONNECTION=1` is set.
+The dashboard shows it as "Other app signed in", never as the provider.
+
 ### Add Supabase
 
 - Local, needs Docker: [docs/local-supabase.md](docs/local-supabase.md)
@@ -64,6 +77,7 @@ apps/mcp        MCP server that agents connect to (Render)
 packages/
   contracts     Types and validation shared by all apps
   config        Environment validation and branding
+  oauth         OAuth rules: clients, redirects, requests, metadata
   security      Agent credentials and user token checks
   database      Queries, user-scoped transactions, RLS tests
   http          Logging, errors, health checks, rate limits

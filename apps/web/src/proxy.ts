@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { webEnvironment } from './lib/env';
+import { connectReturnPath } from './lib/return-path';
 
 const SIGN_IN_PATH = '/sign-in';
 
@@ -45,7 +46,10 @@ export async function proxy(request: NextRequest) {
     const { data } = await client.auth.getClaims();
 
     if (!data && request.nextUrl.pathname !== SIGN_IN_PATH) {
-      const redirect = NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
+      const signIn = new URL(SIGN_IN_PATH, request.url);
+      const returnPath = connectReturnPath(request.nextUrl.pathname + request.nextUrl.search);
+      if (returnPath) signIn.searchParams.set('next', returnPath);
+      const redirect = NextResponse.redirect(signIn);
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       response = redirect;
     }

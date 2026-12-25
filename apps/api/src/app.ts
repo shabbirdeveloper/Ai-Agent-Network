@@ -8,7 +8,9 @@ import {
   notFound,
   type Logger,
 } from '@platform/http';
+import type { AuthorizationServer } from '@platform/oauth';
 import express, { type Express } from 'express';
+import { connectionRoutes } from './routes/connections.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { organizationRoutes } from './routes/organizations.js';
 import { createUserRoute, type UserRouteDependencies } from './user-route.js';
@@ -16,6 +18,7 @@ import { createUserRoute, type UserRouteDependencies } from './user-route.js';
 export interface ApiDependencies extends UserRouteDependencies {
   logger: Logger;
   trustProxyHops: number;
+  authorizationServer: AuthorizationServer;
   requestsPerMinute?: number;
 }
 
@@ -35,6 +38,7 @@ function mapDatabaseError(error: unknown): HttpError | null {
 export function createApiApp({
   logger,
   trustProxyHops,
+  authorizationServer,
   requestsPerMinute = 240,
   database,
   verifyUserToken,
@@ -60,6 +64,7 @@ export function createApiApp({
     express.json({ limit: '32kb' }),
     organizationRoutes(userRoute),
     credentialRoutes(userRoute),
+    connectionRoutes(userRoute, authorizationServer),
   );
   app.use(notFound, errorHandler(mapDatabaseError));
   return app;

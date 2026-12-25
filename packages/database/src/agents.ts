@@ -60,10 +60,21 @@ export async function listConnections(tx: Queryable): Promise<AgentConnection[]>
     provider: AgentProvider;
     status: ConnectionStatus;
     verified_at: Date | null;
+    client_name: string | null;
+    provider_confirmed: boolean;
+    organization_id: string;
+    organization_name: string;
+    can_manage: boolean;
   }>(
-    `select a.id as agent_id, a.display_name, a.provider, c.status, c.verified_at
+    // A link that has lapsed is reported as disconnected, whatever was stored last.
+    `select a.id as agent_id, a.display_name, a.provider,
+            case when c.valid_until <= now() then 'disconnected' else c.status end as status,
+            c.verified_at, c.client_name, c.provider_confirmed,
+            o.id as organization_id, o.name as organization_name,
+            private.has_role(o.id, array['owner', 'admin']::public.organization_role[]) as can_manage
      from public.agents a
      join public.agent_connections c on c.organization_id = a.organization_id and c.agent_id = a.id
+     join public.organizations o on o.id = a.organization_id
      order by a.created_at, a.id
      limit 200`,
   );
@@ -73,5 +84,10 @@ export async function listConnections(tx: Queryable): Promise<AgentConnection[]>
     provider: row.provider,
     status: row.status,
     verifiedAt: row.verified_at?.toISOString() ?? null,
+    clientName: row.client_name,
+    providerConfirmed: row.provider_confirmed,
+    organizationId: row.organization_id,
+    organizationName: row.organization_name,
+    canManage: row.can_manage,
   }));
 }

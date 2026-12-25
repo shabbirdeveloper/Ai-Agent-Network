@@ -18,6 +18,11 @@ export interface ProviderDefinition {
   /** What must be proven before this provider can be integrated. */
   readonly openQuestion: string;
   readonly documentationUrl: string;
+  /**
+   * Addresses the vendor documents for returning people after sign-in. An entry that ends in "/"
+   * matches everything below it. Empty means that the vendor has not published any.
+   */
+  readonly signInCallbacks: readonly string[];
 }
 
 export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition>> = {
@@ -26,8 +31,9 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     name: 'Muse AI',
     vendor: 'Meta',
     documentedSupport: 'Meta’s connector terms list MCP servers as a supported kind of connector.',
-    openQuestion: 'Which sign-in methods Muse accepts for a custom MCP server.',
+    openQuestion: 'Which address Muse signs in from, so that it can be recognised here.',
     documentationUrl: 'https://platform.muse.ai/',
+    signInCallbacks: [],
   },
   anthropic_claude_duet: {
     id: 'anthropic_claude_duet',
@@ -37,6 +43,7 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     openQuestion: 'Whether custom connectors, not just listed ones, work inside Duet.',
     documentationUrl:
       'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
+    signInCallbacks: ['https://claude.ai/api/mcp/auth_callback'],
   },
   openai_chatgpt_dots: {
     id: 'openai_chatgpt_dots',
@@ -46,5 +53,16 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     openQuestion: 'Whether a dot can use a custom MCP server, and on which plans.',
     documentationUrl:
       'https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt',
+    signInCallbacks: [
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+      'https://chatgpt.com/connector/oauth/',
+    ],
   },
 };
+
+/** Whether a sign-in goes to an address that the provider documents as its own. */
+export function isProviderCallback(provider: AgentProvider, redirectUri: string): boolean {
+  return PROVIDER_CATALOG[provider].signInCallbacks.some((callback) =>
+    callback.endsWith('/') ? redirectUri.startsWith(callback) : redirectUri === callback,
+  );
+}

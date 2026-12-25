@@ -10,13 +10,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev-credential": "tsx src/cli/create-dev-credential.ts",
-    "ping": "tsx src/cli/ping.ts"
+    "ping": "tsx src/cli/ping.ts",
+    "connect": "tsx src/cli/connect.ts"
   },
   "dependencies": {
     "@platform/config": "workspace:*",
     "@platform/contracts": "workspace:*",
     "@platform/database": "workspace:*",
     "@platform/http": "workspace:*",
+    "@platform/oauth": "workspace:*",
     "@platform/security": "workspace:*",
     "express": "catalog:",
     "zod": "catalog:",

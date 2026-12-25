@@ -10,6 +10,11 @@ const connection = {
   provider: 'meta_muse',
   status: 'connected',
   verifiedAt: '2026-12-25T10:00:00Z',
+  clientName: 'Muse',
+  providerConfirmed: true,
+  organizationId: '00000000-0000-4000-8000-000000000002',
+  organizationName: 'Acme',
+  canManage: true,
 };
 const answer = (body: unknown, status = 200) =>
   vi.stubGlobal(
@@ -46,6 +51,12 @@ describe('agent overview', () => {
 
   it.each([
     ['an unverified claim', { connections: [{ ...connection, verifiedAt: null }] }, 200, true],
+    [
+      'a sign-in by some other app',
+      { connections: [{ ...connection, providerConfirmed: false }] },
+      200,
+      true,
+    ],
     ['an error', { error: {} }, 500, false],
     ['an unexpected body', { connections: [{ status: 'connected' }] }, 200, false],
   ])('stays disconnected after %s', async (_label, body, status, loaded) => {
