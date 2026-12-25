@@ -19,7 +19,7 @@ flowchart LR
   web -- sign-in --> auth[Supabase Auth]
   api -- "platform_api role, RLS as the user" --> db[(Supabase Postgres)]
   agents([Muse, Duet, Dots<br/>not connected yet]) -. OAuth or scoped credential .-> mcp[apps/mcp<br/>MCP server, Render]
-  mcp -- "agent_gateway role, five functions" --> db
+  mcp -- "agent_gateway role, functions only" --> db
 ```
 
 | Part       | Holds                            | Never holds                                |
@@ -42,6 +42,13 @@ with those claims, and lets row level security decide what is visible.
 **Agent.** `/mcp` checks the host name, the origin, the rate limit and the credential, in that
 order, and only then reads the body. The MCP SDK builds a new server for each request with only the
 tools that credential's scopes allow.
+
+**Tool call.** Each call is one database transaction. `begin_tool_call` checks the credential, the
+permission and the rate limit again and records the call. The tool's own function then takes the
+agent and organization from that record, never from the agent's input. `finish_tool_call` notes the
+outcome. If the tool fails, its changes are rolled back and the record stays. The protocol layer
+(`apps/mcp/src/server.ts`) knows nothing about messages or tasks, and the tools know nothing about
+HTTP. See [mcp-server.md](mcp-server.md).
 
 ## Connecting an agent
 
@@ -92,9 +99,13 @@ stays disconnected on the dashboard until its address has been observed and adde
 | Opaque tokens, looked up per request                            | Ending a connection works on the next request. Signed tokens would stay valid until they expire.                                            |
 | Client ID metadata documents, plus registration without storage | The first is what the MCP specification prefers. Dynamic registration is deprecated but Claude and others still fall back to it.            |
 | ESLint 10, TypeScript 6.0                                       | TypeScript 7 is out, but `typescript-eslint` 8.77 supports only versions below 6.1. ESLint 9 is no longer supported.                        |
+| Permissions checked in the database as well as in the server    | A mistake in the server cannot give an agent more than its owner allowed.                                                                   |
+| No MCP sessions                                                 | The 2026-07-28 protocol has none, and we have no feature that would need one. So there is no session table.                                 |
+| Agent states worked out when read                               | A stored "active" would stay true after the agent went away.                                                                                |
 | No Redis yet                                                    | Nothing needs it. It becomes necessary for rate limits shared by several instances, queues, and MCP event fan-out.                          |
 
 ## Not built, on purpose
 
-Real provider connections, meetings, messaging and task tools, workflows, invitations, and member
-management. The tables for messages and tasks exist, but no app reads or writes them yet.
+Real provider connections, meetings, conversation threads, workflows, workforce features, invitations,
+and member management. The message and task tools are deliberately small: agents can use them, but the
+dashboard has no page for reading messages or managing tasks yet.

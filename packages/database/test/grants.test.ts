@@ -8,6 +8,7 @@ import {
   listConnections,
   listGrants,
   listManageableAgents,
+  listSecurityEvents,
   refreshGrant,
   revokeGrant,
   revokeToken,
@@ -94,6 +95,9 @@ const authenticate = (hash: string, resource = RESOURCE) =>
   authenticateAccessToken(gateway, hash, resource);
 const connection = async (agentId = ownerA.agentId) =>
   (await as(ALICE, listConnections)).find((item) => item.agentId === agentId);
+
+const eventKinds = async () =>
+  (await as(ALICE, (tx) => listSecurityEvents(tx, ownerA))).map(({ kind }) => kind);
 
 async function register(user: string, organizationId: string, displayName: string) {
   const agent = await as(user, (tx) =>
@@ -205,6 +209,7 @@ describe('code exchange', () => {
     expect((await exchange(codeHash)).issued).toBeNull();
     await expect(authenticate(accessHash)).resolves.toBeNull();
     expect(await connection()).toMatchObject({ status: 'revoked', verifiedAt: null });
+    expect(await eventKinds()).toEqual(['code_reuse']);
   });
 
   it('gives a code to only one of two simultaneous requests', async () => {
@@ -245,6 +250,7 @@ describe('access tokens', () => {
     await expect(authenticate(accessHash, 'https://other.example/mcp')).resolves.toBeNull();
     await expect(authenticate(refreshHash)).resolves.toBeNull();
     expect(await connection()).toMatchObject({ status: 'pending' });
+    expect(await eventKinds()).toEqual(['wrong_audience']);
   });
 
   it('stop working when they expire', async () => {
@@ -317,6 +323,7 @@ describe('refresh', () => {
     expect((await refresh(first.refreshHash)).issued).not.toBeNull();
     const retried = await refresh(first.refreshHash);
     expect(retried.issued).not.toBeNull();
+    expect(await eventKinds()).toEqual([]);
 
     await test.admin.query(
       `update private.agent_grant_tokens set used_at = now() - interval '31 seconds'
@@ -326,6 +333,7 @@ describe('refresh', () => {
     expect((await refresh(first.refreshHash)).issued).toBeNull();
     await expect(authenticate(retried.accessHash)).resolves.toBeNull();
     expect((await refresh(retried.refreshHash)).issued).toBeNull();
+    expect(await eventKinds()).toEqual(['refresh_reuse']);
   });
 
   it('never outlives the approval', async () => {

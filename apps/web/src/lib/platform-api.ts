@@ -82,9 +82,11 @@ async function loadReadiness(origin: string): Promise<Readiness | null> {
   }
 }
 
+export const getMcpReadiness = () => loadReadiness(webEnvironment().mcpUrl);
+
 export async function getServiceStatuses(): Promise<ServiceStatus[]> {
-  const { apiUrl, mcpUrl } = webEnvironment();
-  const [api, mcp] = await Promise.all([loadReadiness(apiUrl), loadReadiness(mcpUrl)]);
+  const { apiUrl } = webEnvironment();
+  const [api, mcp] = await Promise.all([loadReadiness(apiUrl), getMcpReadiness()]);
   return [
     { name: 'API', description: 'Serves this dashboard and manages agents.', readiness: api },
     { name: 'MCP server', description: 'The address agents connect to.', readiness: mcp },

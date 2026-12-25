@@ -1,17 +1,12 @@
-import type { DependencyStatus, Readiness } from '@platform/contracts';
+import type { DependencyStatus } from '@platform/contracts';
 import type { Metadata } from 'next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getServiceStatuses } from '@/lib/platform-api';
+import { SERVICE_LABELS } from '@/lib/service-labels';
 import { requireSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'System status' };
-
-const SERVICE_LABEL: Record<Readiness['status'], string> = {
-  ready: 'Working',
-  degraded: 'Setup incomplete',
-  not_ready: 'Not working',
-};
 
 const CHECK_LABEL: Record<DependencyStatus, string> = {
   ok: 'Working',
@@ -43,7 +38,7 @@ export default async function StatusPage() {
                   <CardDescription>{description}</CardDescription>
                 </div>
                 <Badge variant={readiness?.status === 'ready' ? 'live' : 'open'}>
-                  {readiness ? SERVICE_LABEL[readiness.status] : 'Not reachable'}
+                  {readiness ? SERVICE_LABELS[readiness.status] : 'Not reachable'}
                 </Badge>
               </CardHeader>
               {readiness ? (

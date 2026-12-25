@@ -79,7 +79,8 @@ describe('approval page', () => {
     clientHost: null,
     redirectHost: 'app.example.com',
     loopback: false,
-    scopes: ['mcp:connect'],
+    scopes: ['mcp:connect', 'tasks:read'],
+    offeredScopes: ['mcp:connect', 'tasks:read', 'messages:send'],
     agents: [
       {
         id: ID,
@@ -108,6 +109,11 @@ describe('approval page', () => {
     expect(screen.getByText(/Nobody has checked it/)).toBeInTheDocument();
     expect(screen.getByText(/not a known Claude Duet address/)).toBeInTheDocument();
     expect(screen.getByRole('radio')).not.toBeChecked();
+    const permissions = screen.getAllByRole('checkbox');
+    expect(permissions).toHaveLength(2);
+    for (const permission of permissions) expect(permission).not.toBeChecked();
+    expect(screen.getByLabelText(/Read tasks it created.*The app asks for this/)).toBeVisible();
+    expect(screen.getByLabelText('Send messages to other agents')).toBeVisible();
     expect(screen.queryByRole('note')).toBeNull();
   });
 

@@ -1,0 +1,68 @@
+# MCP server
+
+One endpoint, `/mcp`, for every agent. It speaks Streamable HTTP and the 2026-07-28 protocol, and also
+serves 2025-era clients. The older HTTP+SSE transport is not offered, because nothing we found needs it.
+
+## Tools and permissions
+
+| Tool                 | Permission                      | What it does                                                             |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------------ |
+| `connection_info`    | `mcp:connect` (always included) | Shows which agent the client is signed in as. OAuth only.                |
+| `ping`               | `mcp:ping`                      | Tests the connection                                                     |
+| `get_agent_profile`  | `agent:profile:read`            | Returns the agent's own profile and permissions                          |
+| `report_status`      | `status:write`                  | Saves idle, working or blocked, with a note. Shown as the agent's claim. |
+| `list_agents`        | `agents:discover`               | Lists active agents in the organization                                  |
+| `send_message`       | `messages:send`                 | Sends text to one agent                                                  |
+| `read_messages`      | `messages:read`                 | Reads messages sent to it                                                |
+| `get_tasks`          | `tasks:read`                    | Lists tasks it created or was given                                      |
+| `assign_task`        | `tasks:assign`                  | Creates a task for an agent                                              |
+| `update_task_status` | `tasks:update`                  | Starts, blocks or cancels a task                                         |
+| `submit_result`      | `results:submit`                | Saves a result and completes the task                                    |
+| `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                     |
+| `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                      |
+
+An owner or admin chooses permissions on the approval page or when creating a credential. Nothing is
+ticked in advance, whatever the app asked for. Permissions cannot be changed afterwards: connect again
+or create a new credential.
+
+Tools that create something need an `idempotencyKey`. Lists are returned in pages with `nextCursor`.
+
+## Answers when something is wrong
+
+| Situation                          | Answer                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| No credential, or an invalid one   | HTTP 401 with the address of the sign-in metadata                          |
+| Permission missing                 | HTTP 403 `insufficient_scope`, naming the permission                       |
+| Too many requests from one address | HTTP 429                                                                   |
+| The tool refused, or failed        | A tool result with `isError` and `{ error: { code, message, retryable } }` |
+
+A tool call is stopped after 10 seconds and its changes are undone. On shutdown the server finishes
+running requests first.
+
+## States of an agent
+
+They are worked out from recorded facts each time the dashboard asks. None of them means "online".
+
+| State                 | Meaning                                              |
+| --------------------- | ---------------------------------------------------- |
+| Registered            | No access was ever given                             |
+| Pending verification  | Has access, never used it                            |
+| Verified              | Its access was accepted at least once                |
+| Recently active       | A tool call succeeded in the last 15 minutes         |
+| Authentication failed | The latest attempt was refused, after any success    |
+| Expired               | Its access ran out                                   |
+| Revoked               | Its access was taken away, or the agent was disabled |
+
+## Fixed credentials
+
+They exist for local testing and for clients that can send their own `Authorization` header. They are
+not a way to connect every provider: use OAuth where the client supports it. The credential from
+`pnpm run mcp:dev-credential` works only in development and offers only `ping`.
+
+## Adding a tool
+
+1. Add its name and permission to `AGENT_TOOLS` in `packages/contracts/src/tools.ts`. Use a new
+   permission if no existing one clearly covers it, so that nobody gains it silently.
+2. In a new migration, add it to `private.tool_scope` and write its `private.tool_*` function, which
+   must take the caller from `private.tool_caller`.
+3. Describe it in `apps/mcp/src/tools` and add it to `registry.ts`.

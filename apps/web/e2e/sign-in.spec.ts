@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-for (const path of ['/', '/agents', '/status', '/does-not-exist']) {
+for (const path of ['/', '/agents', '/connections', '/status', '/does-not-exist']) {
   test(`${path} sends signed-out visitors to sign in`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/sign-in$/);
