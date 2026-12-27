@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/lora": "catalog:",
     "@fontsource-variable/schibsted-grotesk": "catalog:",
     "@platform/chatgpt": "workspace:*",
     "@platform/claude": "workspace:*",

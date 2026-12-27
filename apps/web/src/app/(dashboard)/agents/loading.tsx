@@ -9,7 +9,7 @@ export default function AgentsLoading() {
       <div role="status">
         <span className="sr-only">Loading</span>
         <div aria-hidden="true" className={`${BLOCK} h-12 w-52`} />
-        <div aria-hidden="true" className="mt-10 grid gap-5 lg:ml-84 xl:ml-112">
+        <div aria-hidden="true" className="mt-10 grid gap-5 xl:ml-[43%]">
           <div className={`${BLOCK} h-36`} />
           <div className={`${BLOCK} h-36`} />
           <div className={`${BLOCK} h-36`} />

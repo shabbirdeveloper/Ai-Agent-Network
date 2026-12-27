@@ -39,6 +39,7 @@
 
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Lora Variable', ui-serif, Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -72,7 +73,9 @@
   --shadow-raised: 0 1px 2px rgb(20 48 45 / 0.05), 0 12px 28px -14px rgb(20 48 45 / 0.2);
   --shadow-lifted: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 48px -20px rgb(0 0 0 / 0.55);
   --animate-draw: draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
-  --animate-arrive: arrive 0.3s ease-out 0.95s both;
+  --animate-flow: flow 4.6s linear infinite both;
+  --animate-breathe: breathe 6s ease-in-out infinite;
+  --animate-open: open 0.25s ease-out;
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
@@ -88,10 +91,69 @@
   }
 }
 
-@keyframes arrive {
+/* A point of light runs along a line. The steps follow the same curve as the drawn line. */
+@keyframes flow {
+  0% {
+    opacity: 0;
+    transform: translate(0%, calc(50% + var(--flow) * 0.429));
+  }
+  7% {
+    opacity: 1;
+    transform: translate(14.7%, calc(50% + var(--flow) * 0.457));
+  }
+  14% {
+    opacity: 1;
+    transform: translate(26.2%, calc(50% + var(--flow) * 0.533));
+  }
+  21% {
+    opacity: 1;
+    transform: translate(35.5%, calc(50% + var(--flow) * 0.645));
+  }
+  28% {
+    opacity: 1;
+    transform: translate(43.1%, calc(50% + var(--flow) * 0.781));
+  }
+  35% {
+    opacity: 1;
+    transform: translate(50%, calc(50% + var(--flow) * 0.929));
+  }
+  42% {
+    opacity: 1;
+    transform: translate(56.9%, calc(50% + var(--flow) * 1.077));
+  }
+  49% {
+    opacity: 1;
+    transform: translate(64.5%, calc(50% + var(--flow) * 1.213));
+  }
+  56% {
+    opacity: 1;
+    transform: translate(73.8%, calc(50% + var(--flow) * 1.325));
+  }
+  63% {
+    opacity: 1;
+    transform: translate(85.3%, calc(50% + var(--flow) * 1.401));
+  }
+  70% {
+    opacity: 0;
+    transform: translate(100%, calc(50% + var(--flow) * 1.429));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(100%, calc(50% + var(--flow) * 1.429));
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+    scale: 1.08;
+  }
+}
+
+@keyframes open {
   from {
     opacity: 0;
-    scale: 0.4;
+    transform: translateY(0.75rem) scale(0.98);
   }
 }
 
@@ -106,8 +168,9 @@
 }
 
 @layer base {
-  /* A meeting is a dark room. Everything inside uses these colours instead of the page's. */
-  [data-call] {
+  /* Dark parts of a page. Everything inside uses these colours instead of the page's. */
+  [data-call],
+  [data-dark] {
     color-scheme: dark;
     --foreground: #eef6f3;
     --card: #0c2a26;
@@ -120,6 +183,11 @@
     --border: #22504a;
     --input: #6d938a;
     --ring: #6ee7b7;
+  }
+
+  [data-paused='true'] *,
+  [data-paused='true'] *::before {
+    animation-play-state: paused !important;
   }
 
   /* On a phone the meeting covers the page, so its menu must not take the focus behind it. */
