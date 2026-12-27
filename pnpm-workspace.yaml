@@ -6,6 +6,7 @@ catalog:
   '@axe-core/playwright': 4.14.1
   '@electric-sql/pglite': 0.6.4
   '@eslint/js': 10.0.1
+  '@fontsource-variable/lora': 6.0.1
   '@fontsource-variable/schibsted-grotesk': 6.0.0
   '@modelcontextprotocol/client': 2.6.0
   '@modelcontextprotocol/express': 2.0.3
