@@ -2,6 +2,7 @@ import { mcpAuthMetadataRouter } from '@modelcontextprotocol/express';
 import type { AgentScope } from '@platform/contracts';
 import { limitRequests } from '@platform/http';
 import {
+  APPROVAL_PATH,
   MAX_CLIENT_ID_LENGTH,
   OAUTH_PATHS,
   authorizationServerMetadata,
@@ -14,6 +15,7 @@ import type { OAuthService } from './service.js';
 
 export interface OAuthOptions {
   mcpOrigin: string;
+  /** Origin of the dashboard, where people approve connections. */
   webOrigin: string;
   scopes: AgentScope[];
   service: OAuthService;
@@ -59,11 +61,19 @@ export function oauthRoutes(
   const router = Router();
   router.use(
     mcpAuthMetadataRouter({
-      oauthMetadata: authorizationServerMetadata({ mcpOrigin, webOrigin, scopes }),
+      oauthMetadata: authorizationServerMetadata({ mcpOrigin, scopes }),
       resourceServerUrl: new URL(mcpResource(mcpOrigin)),
       scopesSupported: scopes,
     }),
   );
+
+  // People approve on the dashboard, where they are signed in. Only the query comes from the request,
+  // so this cannot send anyone to another site. The API checks the query before showing a request.
+  router.get(OAUTH_PATHS.authorize, limitRequests(requestsPerMinute), noStore, (req, res) => {
+    const queryStart = req.originalUrl.indexOf('?');
+    const query = queryStart === -1 ? '' : req.originalUrl.slice(queryStart);
+    res.redirect(302, `${webOrigin}${APPROVAL_PATH}${query}`);
+  });
 
   const form = express.urlencoded({ extended: false, limit: '16kb' });
 

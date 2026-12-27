@@ -62,7 +62,8 @@ sequenceDiagram
   A->>M: POST /mcp
   M-->>A: 401 with metadata address
   A->>M: Read metadata, register if needed
-  A->>W: Open /connect in the person's browser
+  A->>M: Open /oauth/authorize in the person's browser
+  M-->>W: Redirect to /connect, query unchanged
   W->>P: Check the request (signed in)
   Note over W: Person picks the agent and approves
   W->>P: Approve
@@ -75,7 +76,8 @@ sequenceDiagram
 ```
 
 The MCP server is the issuer and handles everything clients call. The dashboard and API handle
-everything a person decides. `packages/oauth` holds the rules that both use.
+everything a person decides. Every OAuth address is on the MCP host, because Muse refuses a server
+whose addresses are on different domains. `packages/oauth` holds the rules that both use.
 
 The API validates the raw request when it is shown and again when it is decided. Nothing is stored
 until a signed-in owner or admin approves, so strangers can neither fill the database nor make the

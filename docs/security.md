@@ -27,16 +27,17 @@ an append-only audit log.
 
 ## OAuth for agents
 
-| Threat                                    | Protection                                                                                                                        | Tested by                                |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Stolen authorization code                 | PKCE with S256 only, 2-minute single use, bound to client, redirect address and server. A second use ends the connection.         | `grants.test.ts`                         |
-| Stolen refresh token                      | Rotated on each use. A replay after 30 seconds ends the connection.                                                               | `grants.test.ts`                         |
-| Token meant for another server            | Every token is bound to our MCP address and checked on each request.                                                              | `grants.test.ts`, `oauth.test.ts`        |
-| Redirect to an attacker                   | Exact match with registered addresses (only a loopback port may differ), https or loopback only. No automatic redirect on errors. | `oauth.test.ts`, `api.test.ts`           |
-| Misleading app name                       | The page shows the real destination host, says whether anyone vouches for the name, and strips invisible characters.              | `connections.test.tsx`                   |
-| Internal requests through client metadata | Signed-in people only, public addresses only, checked address is the one connected to, no redirects, 5 seconds, 32 KB.            | `oauth.test.ts`                          |
-| Mix-up between servers                    | The issuer is part of every answer (RFC 9207).                                                                                    | `oauth.test.ts`                          |
-| A test tool shown as a real provider      | Provider status needs a sign-in address on the vendor's own host.                                                                 | `api.test.ts`, `agent-overview.test.tsx` |
+| Threat                                         | Protection                                                                                                                        | Tested by                                |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Stolen authorization code                      | PKCE with S256 only, 2-minute single use, bound to client, redirect address and server. A second use ends the connection.         | `grants.test.ts`                         |
+| Stolen refresh token                           | Rotated on each use. A replay after 30 seconds ends the connection.                                                               | `grants.test.ts`                         |
+| Token meant for another server                 | Every token is bound to our MCP address and checked on each request.                                                              | `grants.test.ts`, `oauth.test.ts`        |
+| Redirect to an attacker                        | Exact match with registered addresses (only a loopback port may differ), https or loopback only. No automatic redirect on errors. | `oauth.test.ts`, `api.test.ts`           |
+| Our sign-in address used to redirect elsewhere | It always goes to the dashboard address from the configuration. Only the query comes from the request.                            | `oauth.test.ts`                          |
+| Misleading app name                            | The page shows the real destination host, says whether anyone vouches for the name, and strips invisible characters.              | `connections.test.tsx`                   |
+| Internal requests through client metadata      | Signed-in people only, public addresses only, checked address is the one connected to, no redirects, 5 seconds, 32 KB.            | `oauth.test.ts`                          |
+| Mix-up between servers                         | The issuer is part of every answer (RFC 9207).                                                                                    | `oauth.test.ts`                          |
+| A test tool shown as a real provider           | Provider status needs a sign-in address on the vendor's own host.                                                                 | `api.test.ts`, `agent-overview.test.tsx` |
 
 ## Tools for agents
 

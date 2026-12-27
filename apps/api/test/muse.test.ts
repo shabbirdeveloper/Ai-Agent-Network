@@ -64,7 +64,6 @@ beforeAll(async () => {
   const app = createApiApp({
     logger: createLogger('api', 'silent'),
     trustProxyHops: 0,
-    webOrigin: 'https://app.example.com',
     authorizationServer: {
       issuer: 'https://mcp.example.com',
       resource: 'https://mcp.example.com/mcp',
@@ -197,7 +196,7 @@ describe('a Muse agent', () => {
   it('can be given sign-in details that hold no secret', async () => {
     const { body } = await call('alice', 'GET', '/integrations/muse');
     const details = museOAuthDetailsSchema.parse(body);
-    expect(details.authorizationUrl).toBe('https://app.example.com/connect');
+    expect(details.authorizationUrl).toBe('https://mcp.example.com/oauth/authorize');
     expect(details.tokenUrl).toBe('https://mcp.example.com/oauth/token');
     // The same id every time, so it does not matter when a person copied it.
     expect((await call('alice', 'GET', '/integrations/muse')).body).toEqual(body);

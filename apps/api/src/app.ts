@@ -22,8 +22,6 @@ export interface ApiDependencies extends UserRouteDependencies {
   logger: Logger;
   trustProxyHops: number;
   authorizationServer: AuthorizationServer;
-  /** Address of the dashboard, where people approve connections. */
-  webOrigin: string;
   requestsPerMinute?: number;
 }
 
@@ -44,7 +42,6 @@ export function createApiApp({
   logger,
   trustProxyHops,
   authorizationServer,
-  webOrigin,
   requestsPerMinute = 240,
   database,
   verifyUserToken,
@@ -73,7 +70,7 @@ export function createApiApp({
     connectionRoutes(userRoute, authorizationServer),
     linkRoutes(userRoute),
     agentRoutes(userRoute),
-    museRoutes(userRoute, { mcpOrigin: authorizationServer.issuer, webOrigin }),
+    museRoutes(userRoute, { mcpOrigin: authorizationServer.issuer }),
   );
   app.use(notFound, errorHandler(mapDatabaseError));
   return app;

@@ -42,18 +42,22 @@ let owner: { organizationId: string; agentId: string };
 const asUser: <T>(work: Parameters<typeof withUser<T>>[2]) => Promise<T> = (work) =>
   withUser(testDatabase.asService('platform_api'), USER, work);
 
+/** Follows the browser's first step, from the address in the metadata to the dashboard. */
+async function openApprovalPage(authorizationUrl: URL): Promise<URL> {
+  const response = await fetch(authorizationUrl, { redirect: 'manual' });
+  expect(response.status).toBe(302);
+  return new URL(response.headers.get('location') ?? '');
+}
+
 /** Stands in for the dashboard: checks the request like the API does, then approves it. */
-async function approve(authorizationUrl: URL): Promise<URL> {
+async function approve(approvalUrl: URL): Promise<URL> {
   const authorizationServer = {
     issuer: origin,
     resource: mcpResource(origin),
     scopes: ['mcp:connect' as const, 'mcp:ping' as const],
     resolveClient: createClientResolver(),
   };
-  const check = await checkAuthorizationRequest(
-    authorizationUrl.search.slice(1),
-    authorizationServer,
-  );
+  const check = await checkAuthorizationRequest(approvalUrl.search.slice(1), authorizationServer);
   if (!check.ok) throw new Error(check.message);
   const { request } = check;
   const code = generateSecret('code');
@@ -91,7 +95,7 @@ async function signIn(mode: 'auto' | 'legacy' = 'auto') {
   });
   await expect(newClient(mode).connect(transport)).rejects.toThrow(UnauthorizedError);
   if (!provider.authorizationUrl) throw new Error('no sign-in was requested');
-  const answer = await approve(provider.authorizationUrl);
+  const answer = await approve(await openApprovalPage(provider.authorizationUrl));
   await transport.finishAuth(answer.searchParams);
   return provider;
 }
@@ -153,7 +157,7 @@ afterAll(async () => {
 describe('sign-in with the official MCP client', () => {
   it.each(['auto', 'legacy'] as const)('connects with %s negotiation', async (mode) => {
     const provider = await signIn(mode);
-    expect(provider.authorizationUrl?.origin).toBe(WEB);
+    expect(provider.authorizationUrl?.origin).toBe(origin);
     expect(await status()).toBe('pending');
 
     const client = await connectWith(provider, mode);
@@ -206,12 +210,32 @@ describe('OAuth endpoints', () => {
     expect(await metadata.json()).toMatchObject({
       scopes_supported: expect.arrayContaining(['mcp:connect', 'offline_access']) as string[],
       issuer: origin,
-      authorization_endpoint: `${WEB}/connect`,
+      authorization_endpoint: `${origin}/oauth/authorize`,
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: ['none'],
       client_id_metadata_document_supported: true,
       authorization_response_iss_parameter_supported: true,
     });
+  });
+
+  it('are all on the issuer host, which Muse requires', async () => {
+    const response = await fetch(`${origin}/.well-known/oauth-authorization-server`);
+    const metadata = (await response.json()) as Record<string, unknown>;
+    const endpoints = Object.entries(metadata).filter(([name]) => name.endsWith('_endpoint'));
+    expect(endpoints).toHaveLength(4);
+    for (const [, address] of endpoints) expect(new URL(String(address)).origin).toBe(origin);
+  });
+
+  it.each([
+    '',
+    '?state=a%2Bb%26c&scope=mcp%3Aconnect+mcp%3Aping',
+    '?redirect_uri=https%3A%2F%2Fevil.example&next=//evil.example',
+    '?a=1?b=@evil.example',
+  ])('send people only to the dashboard, with the query unchanged: %s', async (query) => {
+    const response = await fetch(`${origin}/oauth/authorize${query}`, { redirect: 'manual' });
+    expect(response.status).toBe(302);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('location')).toBe(`${WEB}/connect${query}`);
   });
 
   it('refuse token requests that are malformed or not allowed', async () => {

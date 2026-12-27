@@ -1,11 +1,14 @@
 import type { AgentScope } from '@platform/contracts';
 
 export const OAUTH_PATHS = {
-  authorize: '/connect',
+  authorize: '/oauth/authorize',
   token: '/oauth/token',
   register: '/oauth/register',
   revoke: '/oauth/revoke',
 } as const;
+
+/** The dashboard page where people approve a connection. */
+export const APPROVAL_PATH = '/connect';
 
 /** The resource that tokens are issued for: the public address of the MCP endpoint. */
 export const mcpResource = (mcpOrigin: string) => `${mcpOrigin}/mcp`;
@@ -31,19 +34,16 @@ export function isOurResource(requested: string | undefined, resource: string): 
 export interface ServerMetadataOptions {
   /** Origin of the MCP server, which is also the issuer. */
   mcpOrigin: string;
-  /** Origin of the dashboard, where people approve connections. */
-  webOrigin: string;
   scopes: AgentScope[];
 }
 
-/** Authorization server metadata (RFC 8414). */
-export const authorizationServerMetadata = ({
-  mcpOrigin,
-  webOrigin,
-  scopes,
-}: ServerMetadataOptions) => ({
+/**
+ * Authorization server metadata (RFC 8414). Every address is on the issuer's own host, because Muse
+ * refuses a server whose OAuth endpoints are on different domains.
+ */
+export const authorizationServerMetadata = ({ mcpOrigin, scopes }: ServerMetadataOptions) => ({
   issuer: mcpOrigin,
-  authorization_endpoint: `${webOrigin}${OAUTH_PATHS.authorize}`,
+  authorization_endpoint: `${mcpOrigin}${OAUTH_PATHS.authorize}`,
   token_endpoint: `${mcpOrigin}${OAUTH_PATHS.token}`,
   registration_endpoint: `${mcpOrigin}${OAUTH_PATHS.register}`,
   revocation_endpoint: `${mcpOrigin}${OAUTH_PATHS.revoke}`,

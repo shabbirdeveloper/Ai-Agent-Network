@@ -18,21 +18,17 @@ const DAY_MS = 86_400_000;
 
 export interface MuseRouteOptions {
   mcpOrigin: string;
-  webOrigin: string;
 }
 
 /** What is special about connecting Muse. Everything else uses the routes for all agents. */
-export function museRoutes(
-  userRoute: UserRoute,
-  { mcpOrigin, webOrigin }: MuseRouteOptions,
-): Router {
+export function museRoutes(userRoute: UserRoute, { mcpOrigin }: MuseRouteOptions): Router {
   const router = Router();
 
   const registration = registerClient(MUSE_CLIENT_METADATA);
   if (!registration.ok) throw new Error(registration.description);
   const details: MuseOAuthDetails = {
     clientId: z.string().parse(registration.response.client_id),
-    authorizationUrl: `${webOrigin}${OAUTH_PATHS.authorize}`,
+    authorizationUrl: `${mcpOrigin}${OAUTH_PATHS.authorize}`,
     tokenUrl: `${mcpOrigin}${OAUTH_PATHS.token}`,
   };
   router.get(

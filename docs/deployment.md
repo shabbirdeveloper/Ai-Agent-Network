@@ -39,7 +39,7 @@ paid, so check the price first.
   limits count separate visitors separately, and adjust it if not.
 - `MCP_PUBLIC_URL` must be identical in both services and is the address agents add, without `/mcp`.
   Changing it later ends every agent connection. `WEB_PUBLIC_URL` is the dashboard's address and is
-  needed in both services.
+  needed only in the MCP service, which sends people there to approve a connection.
 - Run one instance per service. Rate limits are counted in memory.
 
 ## 3. Vercel
@@ -80,8 +80,8 @@ account at Supabase, Render and Vercel. Prices were checked on 2026-12-25, so ch
    Importing deploys `main`. For another branch, change **Settings > Environments > Production >
    Branch Tracking**, then use **Deployments > Create Deployment** with that branch. Use the
    production address: Standard Protection leaves it public, while preview addresses ask for a Vercel
-   login, which would block Muse's sign-in. Then put the real address in `WEB_PUBLIC_URL` of both
-   Render services and redeploy them.
+   login, which would block Muse's sign-in. Then put the real address in `WEB_PUBLIC_URL` of the
+   MCP service and redeploy it.
    Live updates use one open request per page, up to 300 seconds. The page falls back to a refresh
    every 15 seconds if the plan ends it earlier.
 5. Work through "Before going live", then follow

@@ -119,7 +119,7 @@ describe('wizard', () => {
         endpoint="https://mcp.example.com/mcp"
         oauth={{
           clientId: 'client',
-          authorizationUrl: 'https://app.example.com/connect',
+          authorizationUrl: 'https://mcp.example.com/oauth/authorize',
           tokenUrl: 'https://mcp.example.com/oauth/token',
         }}
         grants={[]}
