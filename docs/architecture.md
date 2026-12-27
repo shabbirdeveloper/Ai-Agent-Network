@@ -93,7 +93,12 @@ two for Muse come from independent reports. See [provider-compatibility.md](prov
 What is special about one provider lives in its own package. `packages/muse` holds the tools Muse may
 get, the ways it can sign in and how sure we are of each, the texts for its owner, and the rule for when
 it counts as verified. It has no I/O, so the API and the dashboard both use it. Tables, tools and the MCP
-server know nothing about Muse, and an adapter for Duet or Dots would not touch this one.
+server know nothing about Muse.
+
+`packages/claude` and `packages/chatgpt` hold the steps, limits and requests for those two. Both sign in
+with OAuth only, so they share one page layout (`/integrations/[integration]`) and need no API of their
+own. `packages/integration` holds what every guided connection has in common, above all the rule for when
+a provider counts as connected: its own sign-in address was used and a ping succeeded.
 
 ## Decisions
 
@@ -118,4 +123,4 @@ server know nothing about Muse, and an adapter for Duet or Dots would not touch 
 
 Real provider connections, meetings, conversation threads, workflows, workforce features, invitations,
 and member management. The message and task tools are deliberately small: agents can use them, but the
-dashboard shows them only on the page of a Muse agent.
+dashboard shows them only on the page of one agent.

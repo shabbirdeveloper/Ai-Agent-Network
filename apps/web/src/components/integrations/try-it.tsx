@@ -1,11 +1,19 @@
 import { SCOPE_LABELS, type AgentScope } from '@platform/contracts';
-import { TEST_PROMPTS } from '@platform/muse';
+import type { TestPrompt } from '@platform/integration';
 import { ConnectionTest } from '@/components/connections/connection-test';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CopyBlock } from './copy-block';
 
-/** Checks our side from here, and gives the person what to ask Muse for the other side. */
-export function TryIt({ scopes }: { scopes: readonly AgentScope[] }) {
+interface TryItProps {
+  name: string;
+  /** Where to paste the requests. */
+  hint: string;
+  prompts: readonly TestPrompt[];
+  scopes: readonly AgentScope[];
+}
+
+/** Checks our side from here, and gives the person what to ask the agent for the other side. */
+export function TryIt({ name, hint, prompts, scopes }: TryItProps) {
   return (
     <section aria-labelledby="test-connection" className="space-y-3">
       <h2 id="test-connection" className="text-xl font-semibold">
@@ -22,11 +30,13 @@ export function TryIt({ scopes }: { scopes: readonly AgentScope[] }) {
         </Card>
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Muse itself</CardTitle>
+            <CardTitle>{name} itself</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5 text-sm">
-            <p>Only Muse can start a call. Paste these into your Muse chat.</p>
-            {TEST_PROMPTS.map(({ title, scopes: needed, prompt }) => {
+            <p>
+              Only {name} can start a call. {hint}
+            </p>
+            {prompts.map(({ title, scopes: needed, prompt }) => {
               const missing = needed.filter((scope) => !scopes.includes(scope));
               return (
                 <div key={title} className="space-y-1.5">

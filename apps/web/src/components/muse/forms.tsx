@@ -1,106 +1,18 @@
 'use client';
 
 import { MUSE_ALWAYS, MUSE_CHOICES } from '@platform/muse';
-import { useActionState, useState, type ReactNode } from 'react';
-import {
-  createTaskAction,
-  disconnectMuseAction,
-  issueMuseCredentialAction,
-  postMessageAction,
-  registerMuseAction,
-  renameMuseAction,
-  type FormState,
-} from '@/app/(dashboard)/integrations/muse/actions';
+import { useActionState, useState } from 'react';
+import { issueMuseCredentialAction } from '@/app/(dashboard)/integrations/muse/actions';
 import { ScopeChoices } from '@/components/connections/scope-choices';
+import { CopyBlock } from '@/components/integrations/copy-block';
+import { AgentFields, FormError } from '@/components/integrations/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import type { AgentReference } from '@/lib/connections';
 import { submitKeepingValues } from '@/lib/keep-form';
-import { CopyBlock } from './copy-block';
 
 const DEFAULT_LIFETIME_DAYS = 30;
-
-const FormError = ({ message }: { message: string | null }) => (
-  <p role="alert" className="text-sm text-destructive empty:hidden">
-    {message}
-  </p>
-);
-
-const AgentFields = ({ organizationId, agentId }: AgentReference) => (
-  <>
-    <input type="hidden" name="organizationId" value={organizationId} />
-    <input type="hidden" name="agentId" value={agentId} />
-  </>
-);
-
-export function RegisterMuseForm({
-  organizations,
-}: {
-  organizations: { id: string; name: string }[];
-}) {
-  const [state, action, pending] = useActionState(registerMuseAction, { error: null });
-  const [only] = organizations;
-  return (
-    <form action={action} onSubmit={submitKeepingValues(action)} className="space-y-4">
-      {organizations.length > 1 ? (
-        <div className="space-y-1.5">
-          <Label htmlFor="muse-organization">Organization</Label>
-          <Select id="muse-organization" name="organizationId">
-            {organizations.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      ) : (
-        <input type="hidden" name="organizationId" value={only?.id} />
-      )}
-      <div className="space-y-1.5">
-        <Label htmlFor="muse-name">Name</Label>
-        <Input
-          id="muse-name"
-          name="displayName"
-          maxLength={80}
-          defaultValue="My Muse"
-          required
-          autoComplete="off"
-        />
-      </div>
-      <FormError message={state.error} />
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Registering…' : 'Connect agent'}
-      </Button>
-    </form>
-  );
-}
-
-export function RenameForm({ agent, name }: { agent: AgentReference; name: string }) {
-  const [state, action, pending] = useActionState(renameMuseAction, { error: null });
-  return (
-    <form action={action} onSubmit={submitKeepingValues(action)} className="space-y-2">
-      <AgentFields {...agent} />
-      <Label htmlFor="agent-name">Agent name</Label>
-      <div className="flex gap-2">
-        <Input
-          id="agent-name"
-          name="displayName"
-          maxLength={80}
-          defaultValue={name}
-          required
-          autoComplete="off"
-        />
-        <Button type="submit" variant="outline" className="h-11" disabled={pending}>
-          {pending ? 'Saving…' : 'Save'}
-        </Button>
-      </div>
-      <FormError message={state.error} />
-    </form>
-  );
-}
 
 interface CredentialFormProps {
   agent: AgentReference;
@@ -176,68 +88,3 @@ export function CredentialForm(props: CredentialFormProps) {
     />
   );
 }
-
-export function DisconnectForm({ agent, name }: { agent: AgentReference; name: string }) {
-  const [state, action, pending] = useActionState(disconnectMuseAction, { error: null });
-  return (
-    <form action={action} className="space-y-2">
-      <AgentFields {...agent} />
-      <Button type="submit" variant="outline" className="text-destructive" disabled={pending}>
-        {pending ? 'Disconnecting…' : `Disconnect ${name} and revoke its access`}
-      </Button>
-      <FormError message={state.error} />
-    </form>
-  );
-}
-
-interface WriteFormProps {
-  action: (previous: FormState, form: FormData) => Promise<FormState>;
-  agent: AgentReference;
-  submit: string;
-  children: ReactNode;
-}
-
-function WriteForm({ action: send, agent, submit, children }: WriteFormProps) {
-  // The fields are cleared only after the server has accepted them.
-  const [round, setRound] = useState(0);
-  const [state, action, pending] = useActionState(
-    async (previous: FormState, form: FormData) => {
-      const next = await send(previous, form);
-      if (next.error === null) setRound((current) => current + 1);
-      return next;
-    },
-    { error: null },
-  );
-  return (
-    <form key={round} action={action} onSubmit={submitKeepingValues(action)} className="space-y-3">
-      <AgentFields {...agent} />
-      {children}
-      <FormError message={state.error} />
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Sending…' : submit}
-      </Button>
-    </form>
-  );
-}
-
-export const MessageForm = ({ agent }: { agent: AgentReference }) => (
-  <WriteForm action={postMessageAction} agent={agent} submit="Leave message">
-    <div className="space-y-1.5">
-      <Label htmlFor="message-body">Message</Label>
-      <Textarea id="message-body" name="body" maxLength={8_000} rows={3} required />
-    </div>
-  </WriteForm>
-);
-
-export const TaskForm = ({ agent }: { agent: AgentReference }) => (
-  <WriteForm action={createTaskAction} agent={agent} submit="Create task">
-    <div className="space-y-1.5">
-      <Label htmlFor="task-title">Title</Label>
-      <Input id="task-title" name="title" maxLength={200} required autoComplete="off" />
-    </div>
-    <div className="space-y-1.5">
-      <Label htmlFor="task-description">Details (optional)</Label>
-      <Textarea id="task-description" name="description" maxLength={8_000} rows={3} />
-    </div>
-  </WriteForm>
-);

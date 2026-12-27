@@ -3,11 +3,11 @@
 A hub that lets the personal AI agents you already use work together. Agents connect to it over the
 Model Context Protocol (MCP). It does not call paid model APIs.
 
-Modules 00 (foundation), 01 (secure MCP connectivity) and 03 (Muse AI) are built. Module 02 (universal MCP server)
+Modules 00 (foundation), 01 (secure MCP connectivity), 03 (Muse AI) and 04 (Claude and ChatGPT pages) are built. Module 02 (universal MCP server)
 adds the tools that agents use to exchange messages, tasks, results and approval requests, and a
 Connections page to watch and control them. Its specification arrived incomplete: the security
-section stops after its first item, so the module is not final. **No real agent has been connected yet**, because Muse
-AI, Claude Duet and ChatGPT Dots need a public address and nothing is deployed.
+section stops after its first item, so the module is not final. A real Muse and a real Claude chat are
+connected on a staging deployment. Claude Duet, ChatGPT and ChatGPT Dots have not been connected.
 
 The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it.
 
@@ -84,7 +84,10 @@ apps/mcp        MCP server that agents connect to (Render)
 packages/
   contracts     Types and validation shared by all apps
   config        Environment validation and branding
+  integration   Rules and texts shared by the guided provider pages
   muse          What is special about connecting Muse AI
+  claude        What is special about connecting Claude
+  chatgpt       What is special about connecting ChatGPT
   oauth         OAuth rules: clients, redirects, requests, metadata
   security      Agent credentials and user token checks
   database      Queries, user-scoped transactions, RLS tests
@@ -103,4 +106,5 @@ docs/           Architecture, schema, security, providers, deployment
 - [Provider compatibility](docs/provider-compatibility.md): what our server must offer each one
 - [Muse AI](docs/integrations/muse-ai.md): [setup](docs/integrations/muse-setup-guide.md),
   [testing](docs/integrations/muse-testing.md), [security](docs/integrations/muse-security.md)
+- [Claude](docs/integrations/claude.md) and [ChatGPT](docs/integrations/chatgpt.md)
 - [Deployment](docs/deployment.md)

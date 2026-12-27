@@ -23,8 +23,9 @@ What the products themselves can do is in [provider-capabilities.md](provider-ca
   because only Meta can receive a code sent to its own hosts. Muse is offered in selected countries, so
   check yours first. Details are in [integrations/muse-ai.md](integrations/muse-ai.md).
 - **Claude:** each person can block a tool or always allow it, so a granted permission does not mean
-  that Claude will call the tool. The connector pages do not mention Duet.
-- **ChatGPT:** the full set of tools needs a Business, Enterprise or Edu workspace. Pro can only read,
+  that Claude will call the tool. The connector pages do not mention Duet. See
+  [integrations/claude.md](integrations/claude.md).
+- **ChatGPT:** checked again on 2026-12-27, see [integrations/chatgpt.md](integrations/chatgpt.md). The full set of tools needs a Business, Enterprise or Edu workspace. Pro can only read,
   and custom servers work only on the web [3]. ChatGPT keeps a copy of the tool list until a workspace
   admin refreshes it, so refresh after changing permissions. It may ask before each write.
 - **Any other MCP client:** it works if it supports Streamable HTTP and either OAuth with S256 PKCE or
