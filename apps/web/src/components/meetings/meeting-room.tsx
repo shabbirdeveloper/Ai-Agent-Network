@@ -34,56 +34,6 @@ function RoomHeader({ meeting }: { meeting: Meeting }) {
           {meeting.live ? `${present} of ${meeting.participants.length} agents here · ` : null}
           {LANGUAGE_NAMES[meeting.language]}
         </p>
-    <button
-      type="button"
-      onClick={mic.listening ? finishListening : listen}
-      className={cn(
-        'inline-flex min-h-14 shrink-0 items-center justify-center gap-3 rounded-full px-7 text-lg font-semibold text-hub shadow-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hub-orbit max-lg:w-full',
-        mic.listening
-          ? 'bg-line-open-bright ring-4 ring-line-open-bright/30'
-          : 'bg-hub-foreground hover:bg-white',
-      )}
-    >
-      <Icon
-        aria-hidden="true"
-        className={cn('size-5', mic.listening && 'fill-current motion-safe:animate-pulse')}
-      />
-      {label}
-    </button>
-  );
-}
-
-/**
- * What happens now, and the button to speak. It stays at the bottom of a small screen, because the
- * meeting is held there with the thumb.
- */
-function TalkBar({
-  conversation,
-  problem,
-}: {
-  conversation: Conversation;
-  problem: string | null;
-}) {
-  return (
-    <section
-      aria-label="Speak"
-      data-talk-bar=""
-      className="isolate overflow-hidden bg-hub bg-linear-to-br from-hub-from to-hub-to text-hub-foreground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:mb-0 max-lg:rounded-t-2xl max-lg:shadow-[0_-12px_28px_-12px_rgb(20_48_45/0.45)] lg:relative lg:rounded-2xl lg:shadow-raised"
-    >
-      <Orbits />
-      <div className="relative mx-auto flex max-w-5xl flex-col gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:p-6">
-        <div className="min-w-0 space-y-2">
-          <p role="status" className="font-medium wrap-anywhere lg:text-lg">
-            {statusText(conversation)}
-          </p>
-          <p
-            role="alert"
-            className="rounded-md bg-line-open-soft px-3 py-2 text-sm text-line-open-text empty:hidden"
-          >
-            {problem}
-          </p>
-        </div>
-        <TalkButton conversation={conversation} />
       </div>
       <StatusBadge variant={meeting.live ? 'live' : 'neutral'}>
         {meeting.live ? 'Running' : 'Ended'}
@@ -142,43 +92,6 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
         <div className="@container -m-1 flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-1">
           <Invitation meeting={meeting} withoutPermission={withoutPermission} />
           <Tiles
-    <>
-      <div className="relative isolate flex flex-wrap items-start justify-between gap-3 overflow-hidden rounded-2xl bg-hub bg-linear-to-br from-hub-from to-hub-to p-5 text-hub-foreground shadow-raised sm:p-7">
-        <Orbits />
-        <div className="relative min-w-0 space-y-1">
-          <h1
-            dir="auto"
-            className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-4xl"
-          >
-            {meeting.topic}
-          </h1>
-          <p className="text-sm text-hub-muted">{LANGUAGE_NAMES[meeting.language]}</p>
-        </div>
-        <StatusBadge variant={meeting.live ? 'live' : 'neutral'} className="relative">
-          {meeting.live ? 'Running' : 'Ended'}
-        </StatusBadge>
-      </div>
-      {offline ? (
-        <Alert role="alert">
-          <AlertTitle>The meeting cannot be reached</AlertTitle>
-          <p>We keep trying. If this stays, reload the page and sign in again.</p>
-        </Alert>
-      ) : null}
-      {meeting.live && voices.length === 0 ? (
-        <Alert role="note">
-          <AlertTitle>No voice for this language in this browser</AlertTitle>
-          <p>Answers are only written here. Open this page in Microsoft Edge to hear them.</p>
-        </Alert>
-      ) : null}
-      <div
-        className={cn(
-          'grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]',
-          // Room for the talk bar, which covers the bottom of a small screen.
-          canTalk && 'max-lg:pb-52',
-        )}
-      >
-        <div className="min-w-0 lg:col-start-2">
-          <Participants
             meeting={meeting}
             speakingAgentId={conversation.speakingAgentId}
             withoutPermission={withoutPermission}
