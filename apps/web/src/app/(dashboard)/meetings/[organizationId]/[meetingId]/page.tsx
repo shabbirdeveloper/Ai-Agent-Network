@@ -1,4 +1,4 @@
-import type { Meeting } from '@platform/contracts';
+import type { AgentLink, Meeting } from '@platform/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -17,18 +17,23 @@ export default async function MeetingPage({
   const reference = meetingReference.safeParse(await params);
   if (!reference.success || session.state !== 'signed_in') notFound();
   let meeting: Meeting;
+  let links: AgentLink[];
   try {
-    meeting = await loadMeeting(session.accessToken, reference.data, 0);
+    [meeting, links] = await Promise.all([
+      loadMeeting(session.accessToken, reference.data, 0),
+      loadAgentLinks(session.accessToken),
+    ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
-  const links = await loadAgentLinks(session.accessToken);
   return (
     <>
-      <Link href="/meetings" className="text-sm underline underline-offset-4">
-        All meetings
-      </Link>
+      <p className="text-sm">
+        <Link href="/meetings" className="font-medium text-primary underline">
+          All meetings
+        </Link>
+      </p>
       <MeetingRoom
         initial={meeting}
         withoutPermission={links

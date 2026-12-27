@@ -1,11 +1,14 @@
 import type { AgentLink, MeetingSummary } from '@platform/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ProviderLogo } from '@/components/agents/provider-logo';
 import { LocalTime } from '@/components/connections/local-time';
+import { RetryNotice } from '@/components/connections/retry-notice';
+import { PageHero } from '@/components/layout/page-hero';
 import { NewMeetingForm } from '@/components/meetings/new-meeting-form';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { loadAgentLinks } from '@/lib/connections';
 import { loadMeetings } from '@/lib/meetings';
 import { requireSession, type Session } from '@/lib/session';
@@ -28,28 +31,61 @@ async function load(
   }
 }
 
-function MeetingList({ meetings }: { meetings: MeetingSummary[] }) {
+/** The marks of the agents in a meeting. A name that fits two providers shows none. */
+function marksOf({ organizationId, agentNames }: MeetingSummary, links: AgentLink[]) {
+  return [
+    ...new Set(
+      agentNames.flatMap((name) => {
+        const providers = new Set(
+          links
+            .filter((link) => link.organizationId === organizationId && link.agentName === name)
+            .map(({ provider }) => provider),
+        );
+        return providers.size === 1 ? [...providers] : [];
+      }),
+    ),
+  ];
+}
+
+function MeetingList({ meetings, links }: { meetings: MeetingSummary[]; links: AgentLink[] }) {
   if (meetings.length === 0) return <p className="text-sm">No meetings yet.</p>;
   return (
-    <ul className="divide-y rounded-lg border bg-card">
-      {meetings.map(({ id, organizationId, topic, live, createdAt, agentNames }) => (
-        <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="min-w-0 space-y-1">
-            <Link
-              href={`/meetings/${organizationId}/${id}`}
-              className="font-medium wrap-anywhere underline underline-offset-4"
-              dir="auto"
-            >
-              {topic}
-            </Link>
-            <p className="text-sm wrap-anywhere text-muted-foreground">
-              {agentNames.join(', ')}, <LocalTime at={createdAt} />
-            </p>
-          </div>
-          <Badge variant={live ? 'live' : 'neutral'}>{live ? 'Running' : 'Ended'}</Badge>
-        </li>
-      ))}
-    </ul>
+    <Card>
+      <ul className="divide-y">
+        {meetings.map((meeting) => (
+          <li
+            key={meeting.id}
+            className="relative flex flex-wrap items-center gap-x-4 gap-y-3 p-5 first:rounded-t-2xl last:rounded-b-2xl focus-within:bg-accent/40 hover:bg-accent/40"
+          >
+            <span className="flex -space-x-2">
+              {marksOf(meeting, links).map((provider) => (
+                <span
+                  key={provider}
+                  className="grid size-10 place-items-center rounded-full border bg-card"
+                >
+                  <ProviderLogo provider={provider} className="size-5" />
+                </span>
+              ))}
+            </span>
+            <div className="min-w-0 flex-1 basis-40 space-y-0.5">
+              <Link
+                href={`/meetings/${meeting.organizationId}/${meeting.id}`}
+                className="font-semibold wrap-anywhere text-primary underline underline-offset-4 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                dir="auto"
+              >
+                {meeting.topic}
+              </Link>
+              <p className="text-sm wrap-anywhere text-muted-foreground">
+                {meeting.agentNames.join(', ')}, <LocalTime at={meeting.createdAt} />
+              </p>
+            </div>
+            <StatusBadge variant={meeting.live ? 'live' : 'neutral'}>
+              {meeting.live ? 'Running' : 'Ended'}
+            </StatusBadge>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -58,12 +94,9 @@ export default async function MeetingsPage() {
   const data = await load(session);
   return (
     <>
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Meetings</h1>
-        <p className="max-w-prose text-muted-foreground">
-          Talk with your own agents. You speak or type, and your browser reads their answers aloud.
-        </p>
-      </div>
+      <PageHero title="Meetings">
+        Talk with your own agents. You speak or type, and your browser reads their answers aloud.
+      </PageHero>
       {data ? (
         <>
           <Card>
@@ -92,7 +125,7 @@ export default async function MeetingsPage() {
             <h2 id="meetings" className="text-xl font-semibold">
               Your meetings
             </h2>
-            <MeetingList meetings={data.meetings} />
+            <MeetingList meetings={data.meetings} links={data.links} />
           </section>
         </>
       ) : null}
@@ -100,6 +133,7 @@ export default async function MeetingsPage() {
         <Alert role="alert">
           <AlertTitle>Meetings could not be loaded</AlertTitle>
           <p>The API is not answering. Check System status, then reload this page.</p>
+          <RetryNotice />
         </Alert>
       ) : null}
     </>

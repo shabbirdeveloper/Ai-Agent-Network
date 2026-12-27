@@ -5,6 +5,7 @@ import { ApprovalRequests } from '@/components/connections/approval-requests';
 import { AutoRefresh } from '@/components/connections/auto-refresh';
 import { EndpointCard } from '@/components/connections/endpoint-card';
 import { REFRESH_SECONDS } from '@/components/connections/labels';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { SetupInstructions } from '@/components/connections/setup-instructions';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { loadAgentLinks, loadApprovalRequests, mcpEndpoint } from '@/lib/connections';
@@ -32,12 +33,14 @@ async function loadAgents(
 
 export default async function ConnectionsPage() {
   const session = await requireSession();
-  const [agents, readiness] = await Promise.all([loadAgents(session), getMcpReadiness()]);
+  // Not awaited: a sleeping MCP server should not hold back the rest of the page.
+  const readiness = getMcpReadiness();
+  const agents = await loadAgents(session);
   const endpoint = mcpEndpoint();
   return (
     <>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Connections</h1>
+        <h1 className="text-4xl font-bold tracking-tight">Connections</h1>
         <p className="max-w-prose text-muted-foreground">
           Which agents can use the MCP server, what they may do and what they did.
           {agents ? ` Updates every ${REFRESH_SECONDS} seconds.` : ''}
@@ -55,6 +58,7 @@ export default async function ConnectionsPage() {
         <Alert role="alert">
           <AlertTitle>Agents could not be loaded</AlertTitle>
           <p>The API is not answering. Check System status, then reload this page.</p>
+          <RetryNotice />
         </Alert>
       ) : null}
       <SetupInstructions endpoint={endpoint} />

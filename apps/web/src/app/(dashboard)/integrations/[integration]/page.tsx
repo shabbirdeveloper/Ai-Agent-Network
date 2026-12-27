@@ -3,10 +3,12 @@ import { connectionProof, type IntegrationGuide } from '@platform/integration';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/connections/auto-refresh';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { AgentList } from '@/components/integrations/agent-list';
 import { guidedStatus } from '@/components/integrations/guided-status';
 import { ProviderInfo } from '@/components/integrations/provider-info';
 import { RegisterCard } from '@/components/integrations/register-card';
+import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { loadManagedOrganizations } from '@/lib/agent-management';
 import { loadAgentLinks } from '@/lib/connections';
@@ -60,10 +62,9 @@ export default async function IntegrationPage({ params }: IntegrationPageProps) 
     false;
   return (
     <>
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
-        <p className="max-w-prose text-muted-foreground">{guide.intro}</p>
-      </div>
+      <PageHero title={name} provider={provider} connected={data && connected}>
+        {guide.intro}
+      </PageHero>
       {data && data.agents.length > 0 ? (
         <AgentList
           title={`Your ${name} agents`}
@@ -89,6 +90,7 @@ export default async function IntegrationPage({ params }: IntegrationPageProps) 
         <Alert role="alert">
           <AlertTitle>{name} agents could not be loaded</AlertTitle>
           <p>The API is not answering. Check System status, then reload this page.</p>
+          <RetryNotice />
         </Alert>
       ) : null}
       <ProviderInfo

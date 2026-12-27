@@ -2,8 +2,8 @@ import type { AgentLink } from '@platform/contracts';
 import type { ReactNode } from 'react';
 import { LocalTime } from '@/components/connections/local-time';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatusBadge } from '@/components/ui/status-badge';
 
 const when = (at: string | null | undefined) => (at ? <LocalTime at={at} /> : 'None yet');
 
@@ -27,7 +27,7 @@ export function StatusCard({ link, view }: { link: AgentLink; view: StatusView }
           <CardTitle>Connection status</CardTitle>
           <CardDescription>{meaning}</CardDescription>
         </div>
-        <Badge variant={variant}>{label}</Badge>
+        <StatusBadge variant={variant}>{label}</StatusBadge>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         {notice ? (

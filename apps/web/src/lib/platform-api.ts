@@ -45,15 +45,11 @@ async function loadConnections(accessToken: string) {
   return (await callApi(accessToken, connectionsResponse, 'GET', '/connections')).connections;
 }
 
-/** Agents of the Muse integration whose access token is in use. Only extra information. */
-async function loadTokenVerified(accessToken: string, connections: AgentConnection[]) {
+/** Agents of the Muse integration with a real connection. Only extra information. */
+async function loadMuseLinks(accessToken: string) {
   try {
     const { links } = await callApi(accessToken, linksResponse, 'GET', '/agent-links');
-    const signedIn = new Set(connections.filter(isVerifiedConnection).map((c) => c.agentId));
-    return links.filter(
-      (link) =>
-        link.provider === MUSE_PROVIDER && isRealConnection(link) && !signedIn.has(link.agentId),
-    );
+    return links.filter((link) => link.provider === MUSE_PROVIDER && isRealConnection(link));
   } catch (error) {
     console.error('Could not load agent links', error);
     return [];
@@ -66,8 +62,14 @@ export async function getAgentOverview(session: Session): Promise<AgentOverview>
   let statusLoaded = true;
   if (session.state === 'signed_in') {
     try {
-      connections = await loadConnections(session.accessToken);
-      tokenVerified = await loadTokenVerified(session.accessToken, connections);
+      let museLinks: AgentLink[];
+      [connections, museLinks] = await Promise.all([
+        loadConnections(session.accessToken),
+        loadMuseLinks(session.accessToken),
+      ]);
+      const signedIn = new Set(connections.filter(isVerifiedConnection).map((c) => c.agentId));
+      // Without a sign-in, only the agent's access token can have made the connection.
+      tokenVerified = museLinks.filter(({ agentId }) => !signedIn.has(agentId));
     } catch (error) {
       console.error('Could not load agent connections', error);
       statusLoaded = false;

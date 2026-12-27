@@ -70,6 +70,22 @@ describe('agent overview', () => {
     expect(overview.cards.some((card) => card.connected)).toBe(false);
   });
 
+  it('asks for connections and links at the same time', async () => {
+    const waiting = new Map<string, (response: Response) => void>();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (url: string) =>
+          new Promise<Response>((resolve) => waiting.set(new URL(url).pathname, resolve)),
+      ),
+    );
+    const overview = getAgentOverview(signedIn);
+    expect([...waiting.keys()].sort()).toEqual(['/v1/agent-links', '/v1/connections']);
+    waiting.get('/v1/agent-links')?.(Response.json({ links: [] }));
+    waiting.get('/v1/connections')?.(Response.json({ connections: [connection] }));
+    expect((await overview).cards.map((card) => card.connected)).toEqual([true, false, false]);
+  });
+
   it('renders agent names as text, never as markup', async () => {
     answer({ connections: [{ ...connection, agentName: '<img src=x onerror=alert(1)>' }] });
     const { cards } = await getAgentOverview(signedIn);

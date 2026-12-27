@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-history';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { ConnectionLog } from '@/components/integrations/connection-log';
 import { Exchange } from '@/components/integrations/exchange';
 import { LiveUpdates } from '@/components/integrations/live-updates';
@@ -20,10 +21,17 @@ import { isLiveAccess } from '@/components/integrations/wizard-steps';
 import { CredentialForm } from '@/components/muse/forms';
 import { museStatus } from '@/components/muse/status';
 import { ConnectionWizard } from '@/components/muse/wizard';
+import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { describeFailure } from '@/lib/api-client';
-import { loadAgentAccess, loadAgentLinks, mcpEndpoint, type AgentAccess } from '@/lib/connections';
+import {
+  loadAgentAccess,
+  loadAgentLinks,
+  mcpEndpoint,
+  type AgentAccess,
+  type AgentReference,
+} from '@/lib/connections';
 import { loadConnectionSteps, loadExchange } from '@/lib/integrations';
 import { loadMuseOAuthDetails } from '@/lib/muse';
 import { requireSession } from '@/lib/session';
@@ -47,6 +55,19 @@ interface Management {
   oauth: MuseOAuthDetails;
 }
 
+async function loadManagement(
+  accessToken: string,
+  agent: AgentReference,
+  before: string | null,
+): Promise<Management> {
+  const [access, steps, oauth] = await Promise.all([
+    loadAgentAccess(accessToken, agent, before),
+    loadConnectionSteps(accessToken, agent),
+    loadMuseOAuthDetails(accessToken),
+  ]);
+  return { access, steps, oauth };
+}
+
 export default async function MuseAgentPage({ params, searchParams }: MuseAgentPageProps) {
   const session = await requireSession();
   const parsed = pageParams.safeParse(await params);
@@ -57,7 +78,7 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
 
   let link: AgentLink | undefined;
   let exchange: AgentExchange;
-  let management: Management | null = null;
+  let management: Management | null;
   try {
     link = (await loadAgentLinks(accessToken)).find(
       (candidate) =>
@@ -66,21 +87,17 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
         candidate.provider === MUSE_PROVIDER,
     );
     if (!link) notFound();
-    exchange = await loadExchange(accessToken, agent);
-    if (link.canManage) {
-      const [access, steps, oauth] = await Promise.all([
-        loadAgentAccess(accessToken, agent, before),
-        loadConnectionSteps(accessToken, agent),
-        loadMuseOAuthDetails(accessToken),
-      ]);
-      management = { access, steps, oauth };
-    }
+    [exchange, management] = await Promise.all([
+      loadExchange(accessToken, agent),
+      link.canManage ? loadManagement(accessToken, agent, before) : null,
+    ]);
   } catch (error) {
     unstable_rethrow(error);
     return (
       <Alert role="alert">
         <AlertTitle>This agent could not be loaded</AlertTitle>
         <p>{describeFailure(error)}</p>
+        <RetryNotice />
       </Alert>
     );
   }
@@ -93,19 +110,20 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
   // The newest one decides, because replacing keeps its permissions.
   const canKeep = management?.access.credentials[0]?.revokedAt === null;
 
+  const view = museStatus(link);
+
   return (
     <>
-      <div className="space-y-2">
-        <p className="text-sm">
-          <Link href="/integrations/muse" className="font-medium text-primary underline">
-            All Muse agents
-          </Link>
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{link.agentName}</h1>
-        <p className="wrap-anywhere text-muted-foreground">Muse AI, {link.organizationName}</p>
-        <LiveUpdates {...agent} />
-      </div>
-      <StatusCard link={link} view={museStatus(link)} />
+      <p className="text-sm">
+        <Link href="/integrations/muse" className="font-medium text-primary underline">
+          All Muse agents
+        </Link>
+      </p>
+      <PageHero title={link.agentName} provider={MUSE_PROVIDER} connected={view.variant === 'live'}>
+        Muse AI, {link.organizationName}
+      </PageHero>
+      <LiveUpdates {...agent} />
+      <StatusCard link={link} view={view} />
       {management ? (
         <ConnectionWizard
           agent={agent}

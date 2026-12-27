@@ -52,6 +52,10 @@ missing or if the key is a secret key. `git.deploymentEnabled` in `vercel.json` 
 deploy by themselves. Keep its `"**": false` entry, because Vercel deploys every branch that no entry
 matches. `*` alone would miss names with a slash.
 
+`regions` in `vercel.json` runs the dashboard's functions in Frankfurt (`fra1`), next to the API on
+Render. Without it Vercel uses Washington, D.C., and every page crosses the Atlantic several times.
+Change both together. The Hobby plan allows one region.
+
 For preview deployments, use `APP_ENV=preview` and a separate Supabase project.
 
 ## Staging, for the first test with a real agent
@@ -89,6 +93,10 @@ account at Supabase, Render and Vercel. Prices were checked on 2026-12-25, so ch
    every 15 seconds if the plan ends it earlier.
 5. Work through "Before going live", then follow
    [integrations/muse-testing.md](integrations/muse-testing.md).
+
+Do not ping both free Render services to keep them awake. The 750 free hours a month cover about one
+service running all the time, and Render suspends every free service once they are used up. While a
+service wakes, the dashboard shows that it is not answering and tries again by itself.
 
 To remove it all, delete the Blueprint's services, the Vercel project and the Supabase project.
 

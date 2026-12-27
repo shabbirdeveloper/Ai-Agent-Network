@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { brandIcon } from '@/lib/brand-icon';
 import { readWebEnvironment } from '@/lib/env-schema';
 
 const production = {
@@ -38,5 +39,11 @@ describe('web environment', () => {
     for (const bad of ['https://example.com/a.png', '/brand/../icon.svg', '/logo.png']) {
       expect(() => logo(bad)).toThrow(/APP_LOGO/);
     }
+  });
+
+  it('gives the browser tab an icon that fits the logo', () => {
+    expect(brandIcon('/brand/logo.webp')).toBe('/brand/icon.png');
+    expect(brandIcon('/brand/relay.svg')).toBe('/brand/relay.svg');
+    expect(brandIcon(null)).toBe('/brand/icon-plain.svg');
   });
 });
