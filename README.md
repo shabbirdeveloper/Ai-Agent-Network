@@ -9,7 +9,9 @@ Connections page to watch and control them. Its specification arrived incomplete
 section stops after its first item, so the module is not final. A real Muse and a real Claude chat are
 connected on a staging deployment. Claude Duet, ChatGPT and ChatGPT Dots have not been connected.
 
-The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it.
+The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it. To change the logo
+on the Agents page, put an image in `apps/web/public/brand` and set `APP_LOGO` to its path, such as
+`/brand/logo.webp`, or set it to `none`.
 
 ## Run it
 

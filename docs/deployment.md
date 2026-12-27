@@ -1,7 +1,8 @@
 # Deployment
 
-The staging database was set up on 2026-12-27. Automatic deploys are off in both `render.yaml` and
-`vercel.json`, so a push does not start one. Creating the Blueprint or importing the project does.
+The staging database was set up on 2026-12-27. Render never deploys on a push. Vercel
+deploys on a push to the staging branch, `claude/project-thread-2vlcbk`, and to no other branch, as set
+in `apps/web/vercel.json`. Creating the Blueprint or importing the project also starts a deploy.
 
 ## 1. Supabase
 
@@ -46,8 +47,9 @@ paid, so check the price first.
 
 Import the repository with `apps/web` as the root directory. Set `APP_ENV=production`, `APP_NAME`,
 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `API_URL` and `MCP_URL`. The build stops if one is
-missing or if the key is a secret key. Set `git.deploymentEnabled` to `true` in `vercel.json` when
-you want automatic deploys.
+missing or if the key is a secret key. `git.deploymentEnabled` in `vercel.json` lists the branches that
+deploy by themselves. Keep its `"**": false` entry, because Vercel deploys every branch that no entry
+matches. `*` alone would miss names with a slash.
 
 For preview deployments, use `APP_ENV=preview` and a separate Supabase project.
 
