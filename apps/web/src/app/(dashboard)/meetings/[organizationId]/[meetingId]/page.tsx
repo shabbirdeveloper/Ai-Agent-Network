@@ -29,9 +29,11 @@ export default async function MeetingPage({
   }
   return (
     <>
-      <Link href="/meetings" className="text-sm underline underline-offset-4">
-        All meetings
-      </Link>
+      <p className="text-sm">
+        <Link href="/meetings" className="font-medium text-primary underline">
+          All meetings
+        </Link>
+      </p>
       <MeetingRoom
         initial={meeting}
         withoutPermission={links

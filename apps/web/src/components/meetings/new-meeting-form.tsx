@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { submitKeepingValues } from '@/lib/keep-form';
+import { cn } from '@/lib/utils';
 import { voicesFor } from '@/lib/speech/speaker';
 import { useVoices } from '@/lib/speech/use-voices';
 import { LANGUAGE_NAMES } from './labels';
@@ -94,35 +95,42 @@ export function NewMeetingForm({ agents }: { agents: MeetingAgent[] }) {
       </div>
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Who takes part?</legend>
-        <ul className="space-y-1">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {agents
             .filter(({ organizationId }) => organizationId === chosen)
             .map(({ id, name, provider, mayJoin }) => (
               <li key={id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                <label
+                  className={cn(
+                    'flex h-full min-h-16 items-center gap-3 rounded-xl border p-3 text-sm has-checked:border-primary has-checked:bg-line-live-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+                    mayJoin
+                      ? 'cursor-pointer hover:border-primary'
+                      : 'cursor-not-allowed bg-muted/50',
+                  )}
+                >
+                  <ProviderLogo provider={provider} className="size-8 shrink-0" />
+                  <span className="min-w-0 flex-1 text-base font-medium wrap-anywhere">
+                    {name}
+                    {mayJoin ? null : (
+                      <span className="block text-sm font-normal text-muted-foreground">
+                        Cannot join yet. Connect it again and tick “Join meetings”.
+                      </span>
+                    )}
+                  </span>
                   <input
                     type="checkbox"
                     name="agentIds"
                     value={id}
                     disabled={!mayJoin}
-                    className="size-4 shrink-0 accent-primary"
+                    className="size-5 shrink-0 accent-primary outline-none"
                   />
-                  <ProviderLogo provider={provider} className="size-5 shrink-0" />
-                  <span className="min-w-0 wrap-anywhere">
-                    {name}
-                    {mayJoin ? null : (
-                      <span className="block text-muted-foreground">
-                        Cannot join yet. Connect it again and tick “Join meetings”.
-                      </span>
-                    )}
-                  </span>
                 </label>
               </li>
             ))}
         </ul>
       </fieldset>
       <FormError message={state.error} />
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="h-12 px-6 text-base max-sm:w-full">
         {pending ? 'Starting…' : 'Start meeting'}
       </Button>
     </form>

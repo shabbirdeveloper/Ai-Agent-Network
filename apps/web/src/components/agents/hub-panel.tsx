@@ -1,29 +1,11 @@
+import { Orbits } from '@/components/layout/orbits';
+
 interface HubPanelProps {
   appName: string;
   appLogo: string | null;
   connected: number;
   total: number;
 }
-
-const Orbits = () => (
-  <svg
-    viewBox="0 0 320 820"
-    preserveAspectRatio="xMidYMid slice"
-    aria-hidden="true"
-    focusable="false"
-    className="absolute inset-0 size-full text-hub-orbit"
-  >
-    <g fill="none" stroke="currentColor" strokeOpacity="0.2">
-      <ellipse cx="150" cy="250" rx="185" ry="120" transform="rotate(-38 150 250)" />
-      <ellipse cx="170" cy="520" rx="260" ry="150" transform="rotate(-28 170 520)" />
-    </g>
-    <g fill="currentColor">
-      <circle cx="116" cy="129" r="3.5" />
-      <circle cx="236" cy="334" r="3.5" />
-      <circle cx="76" cy="700" r="3.5" />
-    </g>
-  </svg>
-);
 
 /** The product itself: the point that every agent connects to. */
 export function HubPanel({ appName, appLogo, connected, total }: HubPanelProps) {

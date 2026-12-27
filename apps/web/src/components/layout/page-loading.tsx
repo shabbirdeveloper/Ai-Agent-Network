@@ -1,4 +1,4 @@
-const BLOCK = 'animate-pulse rounded-md bg-muted motion-reduce:animate-none';
+const BLOCK = 'animate-pulse rounded-2xl bg-muted motion-reduce:animate-none';
 
 /** Shown in place of a page while the server gathers its data. */
 export function PageLoading() {

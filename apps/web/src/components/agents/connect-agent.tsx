@@ -13,7 +13,7 @@ export function ConnectAgent({ organizations }: { organizations: Organization[] 
         Connect an agent
       </h2>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card className="rounded-2xl shadow-raised">
+        <Card>
           <CardHeader>
             <CardTitle>
               {organizations.length > 0 ? '1. Register it here' : 'Create an organization first'}
@@ -29,7 +29,7 @@ export function ConnectAgent({ organizations }: { organizations: Organization[] 
             )}
           </CardContent>
         </Card>
-        <Card className="rounded-2xl shadow-raised">
+        <Card>
           <CardHeader>
             <CardTitle>2. Add this address in the agent’s settings</CardTitle>
           </CardHeader>

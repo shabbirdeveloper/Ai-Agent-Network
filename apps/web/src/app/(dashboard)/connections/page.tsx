@@ -40,7 +40,7 @@ export default async function ConnectionsPage() {
   return (
     <>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Connections</h1>
+        <h1 className="text-4xl font-bold tracking-tight">Connections</h1>
         <p className="max-w-prose text-muted-foreground">
           Which agents can use the MCP server, what they may do and what they did.
           {agents ? ` Updates every ${REFRESH_SECONDS} seconds.` : ''}

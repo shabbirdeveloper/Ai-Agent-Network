@@ -3,14 +3,16 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
+import { brandIcon } from '@/lib/brand-icon';
 import { webEnvironment } from '@/lib/env';
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
-  const { appName } = webEnvironment();
+  const { appName, appLogo } = webEnvironment();
   return {
     title: { default: appName, template: `%s | ${appName}` },
     description: 'Connect the personal AI agents you already use and manage their access.',
+    icons: { icon: brandIcon(appLogo), apple: brandIcon(appLogo) },
     robots: { index: false, follow: false },
   };
 }

@@ -1,17 +1,18 @@
 'use client';
 
-import { Activity, Cable, Mic, PlugZap, Unplug } from 'lucide-react';
+import { Activity, Cable, Mic, Unplug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ProviderLogo } from '@/components/agents/provider-logo';
 import { cn } from '@/lib/utils';
 
 const ITEMS = [
   { href: '/agents', label: 'Agents', icon: Unplug },
   { href: '/meetings', label: 'Meetings', icon: Mic },
   { href: '/connections', label: 'Connections', icon: Cable },
-  { href: '/integrations/muse', label: 'Muse AI', icon: PlugZap },
-  { href: '/integrations/claude', label: 'Claude', icon: PlugZap },
-  { href: '/integrations/chatgpt', label: 'ChatGPT', icon: PlugZap },
+  { href: '/integrations/muse', label: 'Muse AI', provider: 'meta_muse' },
+  { href: '/integrations/claude', label: 'Claude', provider: 'anthropic_claude_duet' },
+  { href: '/integrations/chatgpt', label: 'ChatGPT', provider: 'openai_chatgpt_dots' },
   { href: '/status', label: 'System status', icon: Activity },
 ] as const;
 
@@ -20,7 +21,8 @@ export function MainNav() {
   return (
     <nav aria-label="Main">
       <ul className="flex flex-wrap gap-1 md:flex-col">
-        {ITEMS.map(({ href, label, icon: Icon }) => {
+        {ITEMS.map((item) => {
+          const { href, label } = item;
           const current = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>
@@ -32,7 +34,11 @@ export function MainNav() {
                   current ? 'bg-secondary' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                <Icon aria-hidden="true" className="size-4 max-sm:hidden" />
+                {'provider' in item ? (
+                  <ProviderLogo provider={item.provider} className="size-4 shrink-0" />
+                ) : (
+                  <item.icon aria-hidden="true" className="size-4 max-sm:hidden" />
+                )}
                 {label}
               </Link>
             </li>

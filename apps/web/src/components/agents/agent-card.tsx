@@ -1,40 +1,23 @@
 import { openQuestionFor } from '@platform/contracts';
 import { ExternalLink } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatusBadge } from '@/components/ui/status-badge';
 import type { ProviderCard } from '@/lib/platform-api';
-import { cn } from '@/lib/utils';
 import { ProviderLogo } from './provider-logo';
 
-/** A filled dot when connected, a hollow one when not, so colour is never the only sign. */
-function StatusPill({
+function ConnectionBadge({
   connected,
   verifiedByToken,
 }: Pick<ProviderCard, 'connected' | 'verifiedByToken'>) {
-  const [variant, label] = connected
-    ? (['live', 'Connected'] as const)
-    : verifiedByToken
-      ? (['neutral', 'Verified by token'] as const)
-      : (['open', 'Disconnected'] as const);
-  return (
-    <Badge variant={variant} className="gap-2 rounded-md px-3 py-1">
-      <span
-        aria-hidden="true"
-        className={cn('size-2.5 rounded-full border-2 border-current', connected && 'bg-current')}
-      />
-      {label}
-    </Badge>
-  );
+  if (connected) return <StatusBadge variant="live">Connected</StatusBadge>;
+  if (verifiedByToken) return <StatusBadge variant="neutral">Verified by token</StatusBadge>;
+  return <StatusBadge variant="open">Disconnected</StatusBadge>;
 }
 
 export function AgentCard({ provider, connected, verifiedByToken, agentNames }: ProviderCard) {
   const titleId = `agent-${provider.id}`;
   return (
-    <Card
-      role="group"
-      aria-labelledby={titleId}
-      className="@container min-w-0 flex-1 rounded-2xl shadow-raised"
-    >
+    <Card role="group" aria-labelledby={titleId} className="@container min-w-0 flex-1">
       <CardHeader className="p-6 pb-4">
         <div className="flex items-center gap-4">
           <ProviderLogo provider={provider.id} className="size-11 shrink-0" />
@@ -45,7 +28,7 @@ export function AgentCard({ provider, connected, verifiedByToken, agentNames }: 
             <CardDescription className="text-base">{provider.vendor}</CardDescription>
           </div>
         </div>
-        <StatusPill connected={connected} verifiedByToken={verifiedByToken} />
+        <ConnectionBadge connected={connected} verifiedByToken={verifiedByToken} />
       </CardHeader>
       <CardContent className="space-y-4 px-6 pb-6 text-sm">
         {agentNames.length > 0 ? (

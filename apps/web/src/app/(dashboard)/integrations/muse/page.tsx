@@ -6,6 +6,7 @@ import { RetryNotice } from '@/components/connections/retry-notice';
 import { AgentList } from '@/components/integrations/agent-list';
 import { ProviderInfo } from '@/components/integrations/provider-info';
 import { RegisterCard } from '@/components/integrations/register-card';
+import { PageHero } from '@/components/layout/page-hero';
 import { museStatus } from '@/components/muse/status';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { loadManagedOrganizations } from '@/lib/agent-management';
@@ -36,12 +37,13 @@ export default async function MusePage() {
   const data = await load(session);
   return (
     <>
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Muse AI</h1>
-        <p className="max-w-prose text-muted-foreground">
-          Connect the Muse you already use to this platform, and choose exactly what it may do here.
-        </p>
-      </div>
+      <PageHero
+        title="Muse AI"
+        provider={MUSE_PROVIDER}
+        connected={data?.links.some(isRealConnection) ?? null}
+      >
+        Connect the Muse you already use to this platform, and choose exactly what it may do here.
+      </PageHero>
       <ProviderInfo
         provider={MUSE_PROVIDER}
         name="Muse"

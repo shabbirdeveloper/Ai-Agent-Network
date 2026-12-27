@@ -64,8 +64,10 @@ So it is a conversation in turns with a few seconds between them, not a phone ca
 
 - Proven with simulated agents over real HTTP, with the production web build, the API, the MCP server and
   Postgres 16: joining, turns, discussion, summary, ending, losing an agent. Speech was simulated too.
-- **Not proven:** how many calls in a row a real Muse or Claude makes before it stops or asks its owner,
-  how long each of them lets a call stay open, and how fast they answer. Anthropic documents
+- On staging, on 2026-12-27, the owner's real Muse and Claude joined one meeting in English and stayed 2
+  minutes and 36 seconds up to the last look. The owner spoke from a phone. Answer times were not noted.
+- **Not proven:** Urdu with real agents, longer stays, how many calls in a row a real Muse or
+  Claude makes before it stops or asks its owner, how long each of them lets a call stay open, and how fast they answer. Anthropic documents
   [240 seconds for a tool call](https://claude.com/docs/connectors/building.md). We found no figure for
   Muse or ChatGPT, so those calls end after 45 seconds. The page shows how long each agent stayed.
 - **Not proven:** Render's free plan keeping calls open. Its

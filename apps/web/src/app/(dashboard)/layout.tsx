@@ -5,8 +5,9 @@ import { requireSession } from '@/lib/session';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
+  const { appName, appLogo } = webEnvironment();
   return (
-    <DashboardShell appName={webEnvironment().appName} session={session}>
+    <DashboardShell appName={appName} appLogo={appLogo} session={session}>
       {children}
     </DashboardShell>
   );

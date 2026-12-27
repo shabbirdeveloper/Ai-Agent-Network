@@ -121,7 +121,7 @@ export default async function AgentConnectionPage({
             All connections
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{link.agentName}</h1>
+        <h1 className="text-4xl font-bold tracking-tight wrap-anywhere">{link.agentName}</h1>
         <p className="wrap-anywhere text-muted-foreground">
           {PROVIDER_CATALOG[link.provider].name}, {link.organizationName}
         </p>

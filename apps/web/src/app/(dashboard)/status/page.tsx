@@ -25,7 +25,7 @@ export default async function StatusPage() {
   return (
     <>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">System status</h1>
+        <h1 className="text-4xl font-bold tracking-tight">System status</h1>
         <p className="text-muted-foreground">Checked when you opened this page.</p>
       </div>
       <ul className="grid gap-4 lg:grid-cols-2">
