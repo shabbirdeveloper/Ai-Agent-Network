@@ -20,13 +20,19 @@ import type { Session } from './session';
 
 const TIMEOUT_MS = 4_000;
 
+export interface ProviderAgent {
+  connection: AgentConnection;
+  /** Its last successful tool call. Null when there is none, undefined when it is not known. */
+  lastActivityAt: string | null | undefined;
+}
+
 export interface ProviderCard {
   provider: ProviderDefinition;
   connected: boolean;
   /** Someone with this agent's access token completed a ping. No provider vouched for it. */
   verifiedByToken: boolean;
-  /** Names of the agents registered for this provider. */
-  agentNames: string[];
+  /** The agents registered for this provider, connected ones first. */
+  agents: ProviderAgent[];
 }
 
 export interface AgentOverview {
@@ -45,11 +51,10 @@ async function loadConnections(accessToken: string) {
   return (await callApi(accessToken, connectionsResponse, 'GET', '/connections')).connections;
 }
 
-/** Agents of the Muse integration with a real connection. Only extra information. */
-async function loadMuseLinks(accessToken: string) {
+/** What each agent did last. Only extra information, so a failure leaves it out. */
+async function loadLinks(accessToken: string): Promise<AgentLink[]> {
   try {
-    const { links } = await callApi(accessToken, linksResponse, 'GET', '/agent-links');
-    return links.filter((link) => link.provider === MUSE_PROVIDER && isRealConnection(link));
+    return (await callApi(accessToken, linksResponse, 'GET', '/agent-links')).links;
   } catch (error) {
     console.error('Could not load agent links', error);
     return [];
@@ -58,23 +63,27 @@ async function loadMuseLinks(accessToken: string) {
 
 export async function getAgentOverview(session: Session): Promise<AgentOverview> {
   let connections: Awaited<ReturnType<typeof loadConnections>> = [];
+  let links: AgentLink[] = [];
   let tokenVerified: AgentLink[] = [];
   let statusLoaded = true;
   if (session.state === 'signed_in') {
     try {
-      let museLinks: AgentLink[];
-      [connections, museLinks] = await Promise.all([
+      [connections, links] = await Promise.all([
         loadConnections(session.accessToken),
-        loadMuseLinks(session.accessToken),
+        loadLinks(session.accessToken),
       ]);
       const signedIn = new Set(connections.filter(isVerifiedConnection).map((c) => c.agentId));
       // Without a sign-in, only the agent's access token can have made the connection.
-      tokenVerified = museLinks.filter(({ agentId }) => !signedIn.has(agentId));
+      tokenVerified = links.filter(
+        (link) =>
+          link.provider === MUSE_PROVIDER && isRealConnection(link) && !signedIn.has(link.agentId),
+      );
     } catch (error) {
       console.error('Could not load agent connections', error);
       statusLoaded = false;
     }
   }
+  const activity = new Map(links.map((link) => [link.agentId, link.lastSuccess?.at ?? null]));
   return {
     statusLoaded,
     agents: connections,
@@ -84,7 +93,15 @@ export async function getAgentOverview(session: Session): Promise<AgentOverview>
         provider: PROVIDER_CATALOG[id],
         connected: own.some(isProviderConnected),
         verifiedByToken: tokenVerified.some((link) => link.provider === id),
-        agentNames: own.map((connection) => connection.agentName),
+        agents: own
+          .map((connection) => ({
+            connection,
+            lastActivityAt: activity.get(connection.agentId),
+          }))
+          .sort(
+            (a, b) =>
+              Number(isProviderConnected(b.connection)) - Number(isProviderConnected(a.connection)),
+          ),
       };
     }),
   };
