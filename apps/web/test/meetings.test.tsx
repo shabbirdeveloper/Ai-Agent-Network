@@ -250,7 +250,9 @@ describe('meeting room', () => {
 
   it('asks only the agent that is called by name, and everyone when nobody is', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
-    expect(screen.getByText(/^Press Speak. The agents then discuss, 3 answers/)).toBeVisible();
+    expect(
+      screen.getByText('Press Speak. Begin with a name to ask only that agent.'),
+    ).toBeVisible();
     press('Speak');
     act(() => FakeRecognition.current?.hear('Claude aap batao'));
     expect(screen.getByText('You, only to My Claude')).toBeVisible();
@@ -275,11 +277,9 @@ describe('meeting room', () => {
 
   it('lets the person choose five rounds, and asks an older API for nothing it does not know', async () => {
     const { unmount } = render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
-    press('More');
-    const choice = screen.getByLabelText('When everyone is asked');
-    expect(within(choice).getByText('Discuss 5 rounds, 5 answers')).toBeInTheDocument();
-    fireEvent.change(choice, { target: { value: '5' } });
-    press('Close More');
+    expect(screen.getByRole('radio', { name: '3' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: '5' }));
+    expect(screen.getByText('5 answers')).toBeVisible();
     press('Speak');
     act(() => FakeRecognition.current?.hear('kaunsa naam?'));
     await passes(1_600);
@@ -290,6 +290,7 @@ describe('meeting room', () => {
     answerWith({ maxRounds: 0 });
     render(<MeetingRoom initial={{ ...meeting, maxRounds: 0 }} withoutPermission={[]} />);
     expect(screen.getByText(/The server is older than this page/)).toBeVisible();
+    expect(screen.queryByRole('radio')).toBeNull();
     press('Speak');
     act(() => FakeRecognition.current?.hear('kaunsa naam?'));
     await passes(1_600);
@@ -298,9 +299,10 @@ describe('meeting room', () => {
 
   it('asks for one answer each when the agents should not discuss, also for typed words', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    fireEvent.click(screen.getByRole('radio', { name: '1' }));
     press('More');
     fireEvent.change(screen.getByLabelText('Who should answer?'), { target: { value: MUSE } });
-    fireEvent.change(screen.getByLabelText('When everyone is asked'), { target: { value: '1' } });
+    expect(screen.queryByRole('radio')).toBeNull();
     press('Chat');
     fireEvent.change(screen.getByLabelText('Or type'), { target: { value: 'Everyone, why?' } });
     press('Send');
