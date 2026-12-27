@@ -42,8 +42,10 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
   }, [path]);
 
   const busy = meeting.participants.some(({ waitingTurn }) => waitingTurn !== null);
+  // After the end only the minutes can still arrive.
+  const following = meeting.live || meeting.minutesBy !== null;
   useEffect(() => {
-    if (!meeting.live) return;
+    if (!following) return;
     const timer = setInterval(
       () => {
         void refresh();
@@ -53,7 +55,7 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
     return () => {
       clearInterval(timer);
     };
-  }, [meeting.live, busy, refresh]);
+  }, [following, busy, refresh]);
 
   return { meeting, busy, refresh, offline: failures >= FAILURES_TO_SHOW };
 }

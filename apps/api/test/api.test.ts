@@ -107,6 +107,20 @@ afterAll(async () => {
   await testDatabase.close();
 });
 
+describe('what is kept from meetings', () => {
+  it('is empty before the first meeting and takes only known providers', async () => {
+    expect(await call(alice, 'GET', '/v1/meetings/last-minutes')).toMatchObject({
+      status: 200,
+      body: { last: null },
+    });
+    expect(await call(alice, 'GET', '/v1/meetings/memory?provider=meta_muse')).toMatchObject({
+      status: 200,
+      body: { memory: [] },
+    });
+    expect((await call(alice, 'GET', '/v1/meetings/memory?provider=other')).status).toBe(400);
+  });
+});
+
 describe('authentication', () => {
   it.each([
     ['GET', '/v1/organizations'],
@@ -120,6 +134,8 @@ describe('authentication', () => {
     ['POST', '/v1/connection-requests/check'],
     ['POST', '/v1/connection-requests/decide'],
     ['GET', '/v1/agent-links'],
+    ['GET', '/v1/meetings/last-minutes'],
+    ['GET', '/v1/meetings/memory?provider=meta_muse'],
     ['GET', '/v1/approval-requests'],
     ['GET', `/v1/organizations/${ALICE}/agents/${ALICE}/activity`],
     ['GET', `/v1/organizations/${ALICE}/agents/${ALICE}/security-events`],
