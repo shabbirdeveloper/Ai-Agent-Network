@@ -144,6 +144,75 @@ describe('speech text', () => {
   });
 });
 
+describe('camera', () => {
+  const track = Object.assign(new EventTarget(), { stop: vi.fn(), muted: false });
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
+  const withCamera = (getUserMedia: () => Promise<unknown>) => {
+    const spy = vi.fn(getUserMedia);
+    vi.stubGlobal('navigator', { userAgent: 'test', mediaDevices: { getUserMedia: spy } });
+    return spy;
+  };
+  const press = async (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await passes(0);
+  };
+
+  it('starts only when asked, without sound, and is released when turned off', async () => {
+    const getUserMedia = withCamera(() => Promise.resolve(stream));
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(screen.getByText(/not recorded, saved or sent anywhere/)).toBeVisible();
+    await press('Turn camera on');
+    expect(getUserMedia).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ audio: false }));
+    expect(screen.getByLabelText('Your camera')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Speak' }));
+    expect(row('You').getByText('Microphone on')).toBeVisible();
+    expect(track.stop).not.toHaveBeenCalled();
+    await press('Turn camera off');
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText('Your camera')).toBeNull();
+  });
+
+  it('is released when the person leaves or the meeting ends', async () => {
+    withCamera(() => Promise.resolve(stream));
+    const { unmount } = render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    await press('Turn camera on');
+    unmount();
+    expect(track.stop).toHaveBeenCalledOnce();
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    await press('Turn camera on');
+    answerWith({ live: false });
+    await passes(3_100);
+    expect(track.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('is released when permission comes after it was turned off again', async () => {
+    let allow: ((given: unknown) => void) | undefined;
+    withCamera(
+      () =>
+        new Promise((resolve) => {
+          allow = resolve;
+        }),
+    );
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    await press('Turn camera on');
+    await press('Turn camera off');
+    allow?.(stream);
+    await passes(0);
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText('Your camera')).toBeNull();
+  });
+
+  it('says when it is blocked, and the meeting goes on', async () => {
+    withCamera(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })));
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    await press('Turn camera on');
+    expect(screen.getByText(/The camera is blocked/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Speak' }));
+    expect(screen.getByRole('button', { name: 'Done, send' })).toBeVisible();
+  });
+});
+
 describe('meeting room', () => {
   it('sends what the person said after a pause, to the chosen agent', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);

@@ -270,7 +270,7 @@ interface MeetingRoomProps {
   withoutPermission: readonly string[];
 }
 
-/** One meeting: who is there, what is said, and the person's microphone. */
+/** One meeting: who is there, what is said, and the person's microphone and camera. */
 export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
   const conversation = useConversation(initial);
   const { meeting, voices, offline } = conversation;
@@ -304,21 +304,20 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
           <p>Answers are only written here. Open this page in Microsoft Edge to hear them.</p>
         </Alert>
       ) : null}
+      <Participants
+        meeting={meeting}
+        speakingAgentId={conversation.speakingAgentId}
+        withoutPermission={withoutPermission}
+        self={canTalk ? { listening: conversation.mic.listening } : null}
+      />
       <div
         className={cn(
-          'grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]',
+          'grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
           // Room for the talk bar, which covers the bottom of a small screen.
           canTalk && 'max-lg:pb-52',
         )}
       >
-        <div className="min-w-0 lg:col-start-2">
-          <Participants
-            meeting={meeting}
-            speakingAgentId={conversation.speakingAgentId}
-            withoutPermission={withoutPermission}
-          />
-        </div>
-        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="min-w-0 space-y-4">
           <Transcript
             entries={meeting.entries}
             participants={meeting.participants}
@@ -333,7 +332,7 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
             </p>
           ) : null}
         </div>
-        <div className="min-w-0 space-y-4 lg:col-start-2">
+        <div className="min-w-0 space-y-4">
           {meeting.live && voices.length > 0 ? (
             <VoiceSettings
               participants={meeting.participants}

@@ -49,6 +49,17 @@ and says so when there is none for the chosen language.
   and sound close, so the page offers "Hindi script" as a language.
 - Without speech, typing works the same.
 
+## Camera
+
+Everyone in the meeting has a tile, and the tile of whoever speaks lights up. A person can show their own
+camera in theirs. It starts off, and it is released when they turn it off, end the meeting or leave the page.
+
+- The picture stays in the browser. Nothing records, stores or sends it, so the agents cannot see it and
+  neither can other people in the meeting.
+- The page asks for video only, never for sound, so that the camera does not take the microphone away
+  from speech recognition. This was tested with a simulated camera, not yet on a real phone.
+- A blocked or missing camera is reported in the tile and changes nothing else.
+
 ## What limits the speed
 
 | Part                                                | Time                               |

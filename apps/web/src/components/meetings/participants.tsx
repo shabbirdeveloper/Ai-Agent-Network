@@ -7,52 +7,56 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 import { JOIN_MESSAGE, STATE_LABELS, describeStay } from './labels';
+import { SelfTile } from './self-tile';
+import { Tile } from './tile';
 
-interface ParticipantRowProps {
+interface AgentTileProps {
   participant: MeetingParticipant;
   speaking: boolean;
   mayJoin: boolean;
 }
 
-function ParticipantRow({ participant, speaking, mayJoin }: ParticipantRowProps) {
+function AgentTile({ participant, speaking, mayJoin }: AgentTileProps) {
   const { name, provider, state, waitingTurn } = participant;
   const { label, variant } = STATE_LABELS[state];
   const stay = describeStay(participant);
+  const absent = state === 'not_joined' || state === 'gone';
   return (
-    <li
-      className={cn(
-        'flex items-start gap-3 rounded-xl border p-3',
-        speaking && 'border-line-live bg-line-live-soft ring-2 ring-line-live',
-      )}
+    <Tile
+      name={name}
+      speaking={speaking}
+      badge={
+        speaking ? (
+          <Badge variant="live" className="gap-2 rounded-md px-3 py-1">
+            <Volume2 aria-hidden="true" className="motion-safe:animate-pulse" />
+            Speaking
+          </Badge>
+        ) : (
+          <StatusBadge variant={variant}>
+            {state === 'listening' && waitingTurn === 'queued' ? 'Next' : label}
+          </StatusBadge>
+        )
+      }
+      footer={
+        <>
+          {stay ? <p className="px-1 text-sm text-muted-foreground">{stay}</p> : null}
+          {!mayJoin ? (
+            <p className="px-1 text-sm">
+              It has no permission for meetings. Connect it again and tick “Join meetings”.
+            </p>
+          ) : null}
+        </>
+      }
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-full border bg-card">
-        <ProviderLogo
-          provider={provider}
-          className={cn('size-6', (state === 'not_joined' || state === 'gone') && 'opacity-40')}
-        />
+      <span
+        className={cn(
+          'grid size-16 place-items-center rounded-full bg-white shadow-lg @min-[16rem]:size-20',
+          absent && 'opacity-50',
+        )}
+      >
+        <ProviderLogo provider={provider} className="size-9 @min-[16rem]:size-11" />
       </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 text-base font-semibold wrap-anywhere">{name}</p>
-          {speaking ? (
-            <Badge variant="live" className="gap-2 rounded-md px-3 py-1">
-              <Volume2 aria-hidden="true" className="motion-safe:animate-pulse" />
-              Speaking
-            </Badge>
-          ) : (
-            <StatusBadge variant={variant}>
-              {state === 'listening' && waitingTurn === 'queued' ? 'Next' : label}
-            </StatusBadge>
-          )}
-        </div>
-        {stay ? <p className="text-sm text-muted-foreground">{stay}</p> : null}
-        {!mayJoin ? (
-          <p className="text-sm">
-            It has no permission for meetings. Connect it again and tick “Join meetings”.
-          </p>
-        ) : null}
-      </div>
-    </li>
+    </Tile>
   );
 }
 
@@ -61,19 +65,35 @@ interface ParticipantsProps {
   /** The agent whose answer is heard at this moment. */
   speakingAgentId: string | null;
   withoutPermission: readonly string[];
+  /** Whether the person takes part, and whether their microphone is open. */
+  self: { listening: boolean } | null;
 }
 
-export function Participants({ meeting, speakingAgentId, withoutPermission }: ParticipantsProps) {
+/** Everyone in the meeting, each in a tile. The tile of whoever speaks lights up. */
+export function Participants({
+  meeting,
+  speakingAgentId,
+  withoutPermission,
+  self,
+}: ParticipantsProps) {
   const absent = meeting.participants.filter(({ state }) => ['not_joined', 'gone'].includes(state));
+  // An odd tile would leave a hole on a phone, so the person's own gets the whole row there.
+  const alone = (meeting.participants.length + 1) % 2 === 1;
   return (
     <Card className="min-w-0">
       <CardHeader>
         <CardTitle>In this meeting</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+          {self ? (
+            <SelfTile
+              listening={self.listening}
+              {...(alone ? { className: 'max-lg:col-span-2' } : {})}
+            />
+          ) : null}
           {meeting.participants.map((participant) => (
-            <ParticipantRow
+            <AgentTile
               key={participant.agentId}
               participant={participant}
               speaking={participant.agentId === speakingAgentId}
@@ -81,6 +101,12 @@ export function Participants({ meeting, speakingAgentId, withoutPermission }: Pa
             />
           ))}
         </ul>
+        {self ? (
+          <p className="text-sm text-muted-foreground">
+            Only you see your camera. It is not recorded, saved or sent anywhere, and your agents
+            cannot see it.
+          </p>
+        ) : null}
         {meeting.live && absent.length > 0 ? (
           <div className="space-y-2 text-sm">
             <p>
