@@ -16,6 +16,10 @@ export const STATE_LABELS: Readonly<
   gone: { label: 'Left', variant: 'neutral' },
 };
 
+/** Not in the meeting now, so it cannot be asked. */
+export const isAbsent = ({ state }: MeetingParticipant) =>
+  state === 'not_joined' || state === 'gone';
+
 export const seconds = (milliseconds: number) => `${(milliseconds / 1_000).toFixed(1)} s`;
 
 /** What was measured about an agent in this meeting. */

@@ -12,6 +12,8 @@ const never = () => () => undefined;
 /** Lets the sound of the last word fade before the microphone opens. */
 const REOPEN_MS = 400;
 
+export type Conversation = ReturnType<typeof useConversation>;
+
 /** Joins the meeting's data with the browser's voices and microphone. */
 export function useConversation(initial: Meeting) {
   const [speaker] = useState(() => new Speaker());
@@ -124,6 +126,7 @@ export function useConversation(initial: Meeting) {
     },
     silence,
     speakingAgentId: speech.agentId,
+    spokenWords: speech.text,
     voices,
     voiceOf,
     chooseVoice: (agentId: string, voiceUri: string) => {

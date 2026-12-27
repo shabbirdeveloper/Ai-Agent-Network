@@ -26,6 +26,8 @@
   --hub-from: #0b5546;
   --hub-to: #03231f;
   --hub-orbit: #6ee7b7;
+  /* The bead in the logo. Marks the current page and the main action on a dark surface. */
+  --gold: #e6c384;
   --line-open: #b27a1c;
   --line-open-soft: #fbf0da;
   --line-open-bright: #e3a83f;
@@ -59,6 +61,7 @@
   --color-hub-from: var(--hub-from);
   --color-hub-to: var(--hub-to);
   --color-hub-orbit: var(--hub-orbit);
+  --color-gold: var(--gold);
   --color-line-open: var(--line-open);
   --color-line-open-soft: var(--line-open-soft);
   --color-line-open-bright: var(--line-open-bright);
@@ -73,10 +76,26 @@
 }
 
 @layer base {
-  /* Keeps a focused field clear of the talk bar that is fixed to the bottom of small screens. */
-  @media (width < 64rem) {
-    html:has([data-talk-bar]) {
-      scroll-padding-bottom: 13rem;
+  /* A meeting is a dark room. Everything inside uses these colours instead of the page's. */
+  [data-call] {
+    color-scheme: dark;
+    --foreground: #eef6f3;
+    --card: #0c2a26;
+    --card-foreground: #eef6f3;
+    --muted: #153a34;
+    --muted-foreground: #a9c7c0;
+    --accent: #1b463f;
+    --accent-foreground: #eef6f3;
+    --destructive: #ff9f8a;
+    --border: #22504a;
+    --input: #6d938a;
+    --ring: #6ee7b7;
+  }
+
+  /* On a phone the meeting covers the page, so its menu must not take the focus behind it. */
+  @media (width < 48rem) {
+    header:has(+ main [data-call]) {
+      display: none;
     }
   }
 
