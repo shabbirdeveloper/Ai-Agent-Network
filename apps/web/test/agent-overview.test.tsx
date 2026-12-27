@@ -10,6 +10,11 @@ const connection = {
   provider: 'meta_muse',
   status: 'connected',
   verifiedAt: '2026-12-25T10:00:00Z',
+  clientName: 'Muse',
+  providerConfirmed: true,
+  organizationId: '00000000-0000-4000-8000-000000000002',
+  organizationName: 'Acme',
+  canManage: true,
 };
 const answer = (body: unknown, status = 200) =>
   vi.stubGlobal(
@@ -30,22 +35,31 @@ describe('agent overview', () => {
     answer({});
     const { cards } = await getAgentOverview({ state: 'preview' });
     expect(fetch).not.toHaveBeenCalled();
-    render(<AgentHub appName="Test" cards={cards} />);
+    render(<AgentHub appName="Test" appLogo={null} cards={cards} />);
     for (const name of ['Muse AI', 'Claude Duet', 'ChatGPT Dots']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
     expect(badges()).toEqual(['Disconnected', 'Disconnected', 'Disconnected']);
+    expect(screen.getByText(/whether your own muse can connect/i)).toBeInTheDocument();
   });
 
   it('shows connected only when the API reports a verified connection', async () => {
     answer({ connections: [connection] });
     const { cards } = await getAgentOverview(signedIn);
-    render(<AgentHub appName="Test" cards={cards} />);
+    render(<AgentHub appName="Test" appLogo={null} cards={cards} />);
     expect(badges()).toEqual(['Connected', 'Disconnected', 'Disconnected']);
+    expect(screen.queryByText(/whether your own muse can connect/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/tasks you schedule in Muse/)).toBeInTheDocument();
   });
 
   it.each([
     ['an unverified claim', { connections: [{ ...connection, verifiedAt: null }] }, 200, true],
+    [
+      'a sign-in by some other app',
+      { connections: [{ ...connection, providerConfirmed: false }] },
+      200,
+      true,
+    ],
     ['an error', { error: {} }, 500, false],
     ['an unexpected body', { connections: [{ status: 'connected' }] }, 200, false],
   ])('stays disconnected after %s', async (_label, body, status, loaded) => {
@@ -59,7 +73,17 @@ describe('agent overview', () => {
   it('renders agent names as text, never as markup', async () => {
     answer({ connections: [{ ...connection, agentName: '<img src=x onerror=alert(1)>' }] });
     const { cards } = await getAgentOverview(signedIn);
-    const { container } = render(<AgentHub appName="Test" cards={cards} />);
+    const { container } = render(<AgentHub appName="Test" appLogo={null} cards={cards} />);
     expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('shows the configured logo, or the first letter of the name without one', () => {
+    const { container, rerender } = render(
+      <AgentHub appName="Relay" appLogo="/brand/logo.webp" cards={[]} />,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', '/brand/logo.webp');
+    rerender(<AgentHub appName="Relay" appLogo={null} cards={[]} />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('R')).toBeInTheDocument();
   });
 });

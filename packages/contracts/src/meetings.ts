@@ -1,0 +1,119 @@
+import { z } from 'zod';
+import { agentProviderSchema } from './providers.js';
+
+const timestamp = z.iso.datetime({ offset: true });
+
+/** What is spoken. The value is the language tag that browsers use for speech. */
+export const MEETING_LANGUAGES = ['ur-PK', 'hi-IN', 'en-US'] as const;
+export const meetingLanguageSchema = z.enum(MEETING_LANGUAGES);
+export type MeetingLanguage = z.infer<typeof meetingLanguageSchema>;
+
+/** Room for the agent to think out a real answer, but still short enough to listen to. */
+export const MAX_SPOKEN_LENGTH = 2_000;
+export const MAX_MEETING_AGENTS = 6;
+
+const text = (maximum: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(maximum)
+    // eslint-disable-next-line no-control-regex
+    .regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/, 'contains control characters');
+
+export const createMeetingSchema = z.strictObject({
+  topic: text(200),
+  language: meetingLanguageSchema,
+  agentIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_MEETING_AGENTS)
+    .refine((ids) => new Set(ids).size === ids.length, 'Agents must be unique'),
+});
+export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
+
+/** What a person does in a meeting. Only this gives agents a turn. */
+export const meetingActionSchema = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('say'),
+    text: text(MAX_SPOKEN_LENGTH),
+    /** Null asks everyone who is in the meeting, one after the other. */
+    agentId: z.uuid().nullable(),
+  }),
+  /** The agents answer each other for a fixed number of rounds. */
+  z.strictObject({ action: z.literal('discuss'), rounds: z.int().min(1).max(3) }),
+  z.strictObject({ action: z.literal('summarize'), agentId: z.uuid() }),
+]);
+export type MeetingAction = z.infer<typeof meetingActionSchema>;
+
+/** How many agents were asked. Zero means that none of them is in the meeting now. */
+export const meetingActionResultSchema = z.object({ asked: z.int() });
+
+export const meetingTurnKindSchema = z.enum(['answer', 'discuss', 'summary']);
+export type MeetingTurnKind = z.infer<typeof meetingTurnKindSchema>;
+
+/**
+ * Worked out from calls that really arrived. "listening" means that a call of the agent is waiting
+ * at this moment, "returning" that one ended seconds ago.
+ */
+export const participantStateSchema = z.enum([
+  'not_joined',
+  'listening',
+  'thinking',
+  'returning',
+  'gone',
+]);
+export type ParticipantState = z.infer<typeof participantStateSchema>;
+
+export const meetingParticipantSchema = z.object({
+  agentId: z.uuid(),
+  name: z.string(),
+  provider: agentProviderSchema,
+  state: participantStateSchema,
+  waitingTurn: z.enum(['queued', 'open']).nullable(),
+  /** From joining to the last sign of the agent. Null when it never joined. */
+  stayedSeconds: z.int().nullable(),
+  answers: z.int(),
+  missed: z.int(),
+  averageAnswerMs: z.int().nullable(),
+});
+export type MeetingParticipant = z.infer<typeof meetingParticipantSchema>;
+
+export const meetingEntrySchema = z.object({
+  id: z.uuid(),
+  sequence: z.int(),
+  fromAgent: z.boolean(),
+  agentId: z.uuid().nullable(),
+  speaker: z.string().nullable(),
+  /** Untrusted text when it comes from an agent. */
+  body: z.string(),
+  createdAt: timestamp,
+  kind: meetingTurnKindSchema.nullable(),
+  /** From the start of the turn until the answer arrived. Null for people. */
+  answerMs: z.int().nullable(),
+});
+export type MeetingEntry = z.infer<typeof meetingEntrySchema>;
+
+export const meetingSchema = z.object({
+  id: z.uuid(),
+  organizationId: z.uuid(),
+  topic: z.string(),
+  language: meetingLanguageSchema,
+  live: z.boolean(),
+  createdAt: timestamp,
+  canSpeak: z.boolean(),
+  participants: z.array(meetingParticipantSchema),
+  /** Only entries after the requested sequence. */
+  entries: z.array(meetingEntrySchema),
+});
+export type Meeting = z.infer<typeof meetingSchema>;
+
+export const meetingSummarySchema = z.object({
+  id: z.uuid(),
+  organizationId: z.uuid(),
+  topic: z.string(),
+  live: z.boolean(),
+  createdAt: timestamp,
+  agentNames: z.array(z.string()),
+});
+export type MeetingSummary = z.infer<typeof meetingSummarySchema>;

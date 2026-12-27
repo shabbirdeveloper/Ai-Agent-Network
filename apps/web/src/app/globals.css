@@ -23,6 +23,9 @@
   --hub: #143f3a;
   --hub-foreground: #f1f7f5;
   --hub-muted: #a9c7c0;
+  --hub-from: #0b5546;
+  --hub-to: #03231f;
+  --hub-orbit: #6ee7b7;
   --line-open: #b27a1c;
   --line-open-soft: #fbf0da;
   --line-open-text: #704700;
@@ -52,12 +55,16 @@
   --color-hub: var(--hub);
   --color-hub-foreground: var(--hub-foreground);
   --color-hub-muted: var(--hub-muted);
+  --color-hub-from: var(--hub-from);
+  --color-hub-to: var(--hub-to);
+  --color-hub-orbit: var(--hub-orbit);
   --color-line-open: var(--line-open);
   --color-line-open-soft: var(--line-open-soft);
   --color-line-open-text: var(--line-open-text);
   --color-line-live: var(--line-live);
   --color-line-live-soft: var(--line-live-soft);
   --color-line-live-text: var(--line-live-text);
+  --shadow-raised: 0 1px 2px rgb(20 48 45 / 0.05), 0 12px 28px -14px rgb(20 48 45 / 0.2);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);

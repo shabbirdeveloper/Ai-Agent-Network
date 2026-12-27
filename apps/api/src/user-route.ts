@@ -21,25 +21,39 @@ export interface UserRouteResult {
   body?: unknown;
 }
 
-export type UserRoute = (
-  handler: (context: UserRouteContext) => Promise<UserRouteResult>,
-) => RequestHandler;
+export interface UserRoute {
+  (handler: (context: UserRouteContext) => Promise<UserRouteResult>): RequestHandler;
+  /**
+   * Runs prepare after authentication and before the transaction opens. Slow work such as outgoing
+   * requests belongs there, so that it does not hold a database connection.
+   */
+  prepared: <Prepared>(
+    prepare: (req: Request) => Promise<Prepared>,
+    handler: (context: UserRouteContext & { prepared: Prepared }) => Promise<UserRouteResult>,
+  ) => RequestHandler;
+}
 
 /**
  * The only way /v1 handlers are built. Authentication always runs first, and handlers receive a
  * user-scoped transaction instead of the database, so a route cannot skip either check.
  */
 export function createUserRoute({ database, verifyUserToken }: UserRouteDependencies): UserRoute {
-  return (handler) => async (req, res) => {
+  const prepared: UserRoute['prepared'] = (prepare, handler) => async (req, res) => {
     const user = await authenticateRequest(req, verifyUserToken);
     if (!database) {
       throw new HttpError(503, 'database_not_configured', 'The database is not configured.');
     }
+    const ready = await prepare(req);
     const { status = 200, body } = await withUser(database, user, (tx) =>
-      handler({ req, user, tx }),
+      handler({ req, user, tx, prepared: ready }),
     );
     res.status(status).set('Cache-Control', 'no-store');
     if (body === undefined) res.end();
     else res.json(body);
   };
+  return Object.assign(
+    (handler: (context: UserRouteContext) => Promise<UserRouteResult>) =>
+      prepared(() => Promise.resolve(), handler),
+    { prepared },
+  );
 }

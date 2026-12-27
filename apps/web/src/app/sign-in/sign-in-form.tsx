@@ -6,13 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { signIn } from './actions';
 
-export function SignInForm() {
+export function SignInForm({ returnPath }: { returnPath: string | null }) {
   const [state, action, pending] = useActionState(signIn, { error: null, email: '' });
   const errorProps = state.error
     ? { 'aria-invalid': true, 'aria-describedby': 'sign-in-error' }
     : {};
   return (
     <form action={action} className="space-y-4">
+      {returnPath ? <input type="hidden" name="next" value={returnPath} /> : null}
       <div className="space-y-1.5">
         <Label htmlFor="email">Email address</Label>
         <Input

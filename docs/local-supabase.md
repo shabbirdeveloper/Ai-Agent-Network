@@ -1,7 +1,7 @@
 # Local Supabase
 
-This runs Supabase's own local stack in Docker. It was not run while building Module 00, because
-Docker was not available there. The [security report](security.md) lists what was tested instead.
+This runs Supabase's own local stack in Docker. Module 03 was tested with it, including sign-in and
+live updates.
 
 1. Create a signing key. The API accepts only asymmetric tokens, and older local setups sign with a
    shared secret. This writes a private key to `supabase/signing_keys.json`, which git ignores.
@@ -28,14 +28,14 @@ Docker was not available there. The [security report](security.md) lists what wa
 
    | File                  | Variable                     | Value                                                                  |
    | --------------------- | ---------------------------- | ---------------------------------------------------------------------- |
-   | `apps/web/.env.local` | `SUPABASE_URL`               | `http://localhost:54321`                                               |
+   | `apps/web/.env.local` | `SUPABASE_URL`               | `http://127.0.0.1:54321`                                               |
    | `apps/web/.env.local` | `SUPABASE_PUBLISHABLE_KEY`   | Publishable key printed by `supabase status`                           |
-   | `apps/api/.env`       | `SUPABASE_URL`               | `http://localhost:54321`                                               |
+   | `apps/api/.env`       | `SUPABASE_URL`               | `http://127.0.0.1:54321`                                               |
    | `apps/api/.env`       | `API_DATABASE_URL`           | `postgres://platform_api:<api password>@localhost:54322/postgres`      |
    | `apps/mcp/.env`       | `AGENT_GATEWAY_DATABASE_URL` | `postgres://agent_gateway:<gateway password>@localhost:54322/postgres` |
 
 5. Create a user in Studio under Authentication, restart `pnpm run dev`, and sign in.
 
 If the API answers 401 to a signed-in person, compare the token's `iss` claim with
-`<SUPABASE_URL>/auth/v1`. They must match exactly, and `localhost` and `127.0.0.1` count as
-different.
+`<SUPABASE_URL>/auth/v1`. They must match exactly. The local stack signs tokens as `127.0.0.1`, so
+`localhost` does not work here.

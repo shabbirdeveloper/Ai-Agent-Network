@@ -1,12 +1,35 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-for (const path of ['/', '/agents', '/status', '/does-not-exist']) {
+for (const path of [
+  '/',
+  '/agents',
+  '/connections',
+  '/integrations/muse',
+  '/integrations/claude',
+  '/integrations/chatgpt',
+  '/status',
+  '/does-not-exist',
+]) {
   test(`${path} sends signed-out visitors to sign in`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 }
+
+test('keeps an approval request through sign-in, but no other address', async ({ page }) => {
+  await page.goto('/connect?client_id=a&state=b');
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await expect(page.locator('input[name=next]')).toHaveValue('/connect?client_id=a&state=b');
+  await page.goto('/sign-in?next=https://evil.example/connect?a=b');
+  await expect(page.locator('input[name=next]')).toHaveCount(0);
+});
+
+test('refuses live updates to signed-out visitors', async ({ request }) => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const url = `/api/live?organizationId=${id}&agentId=${id}`;
+  expect((await request.get(url, { maxRedirects: 0 })).status()).toBe(401);
+});
 
 test('ignores a forged session cookie', async ({ page, context, baseURL }) => {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');

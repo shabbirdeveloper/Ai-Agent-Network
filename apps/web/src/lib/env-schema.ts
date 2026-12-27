@@ -1,4 +1,10 @@
-import { appEnvironmentSchema, appName, parseEnvironment, serviceOrigin } from '@platform/config';
+import {
+  appEnvironmentSchema,
+  appLogo,
+  appName,
+  parseEnvironment,
+  serviceOrigin,
+} from '@platform/config';
 import { z } from 'zod';
 
 /** True for keys that bypass row level security: sb_secret_ keys and service_role tokens. */
@@ -20,6 +26,7 @@ const schema = z
   .object({
     APP_ENV: appEnvironmentSchema,
     APP_NAME: appName,
+    APP_LOGO: appLogo,
     SUPABASE_URL: serviceOrigin.optional(),
     SUPABASE_PUBLISHABLE_KEY: z
       .string()
@@ -50,23 +57,35 @@ const schema = z
       });
     }
   })
-  .transform(({ APP_ENV, APP_NAME, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, API_URL, MCP_URL }) => ({
-    appEnvironment: APP_ENV,
-    appName: APP_NAME,
-    /** No browser code reads the session, so page scripts never get access to it. */
-    sessionCookie: {
-      httpOnly: true,
-      secure: APP_ENV !== 'development',
-      sameSite: 'lax' as const,
-      path: '/',
-    },
-    supabase:
-      SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
-        ? { url: SUPABASE_URL, publishableKey: SUPABASE_PUBLISHABLE_KEY }
-        : null,
-    apiUrl: API_URL ?? 'http://localhost:4000',
-    mcpUrl: MCP_URL ?? 'http://localhost:4100',
-  }));
+  .transform(
+    ({
+      APP_ENV,
+      APP_NAME,
+      APP_LOGO,
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
+      API_URL,
+      MCP_URL,
+    }) => ({
+      appEnvironment: APP_ENV,
+      appName: APP_NAME,
+      /** Path of the logo, or null when the product has none. */
+      appLogo: APP_LOGO,
+      /** No browser code reads the session, so page scripts never get access to it. */
+      sessionCookie: {
+        httpOnly: true,
+        secure: APP_ENV !== 'development',
+        sameSite: 'lax' as const,
+        path: '/',
+      },
+      supabase:
+        SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
+          ? { url: SUPABASE_URL, publishableKey: SUPABASE_PUBLISHABLE_KEY }
+          : null,
+      apiUrl: API_URL ?? 'http://localhost:4000',
+      mcpUrl: MCP_URL ?? 'http://localhost:4100',
+    }),
+  );
 
 export type WebEnvironment = z.output<typeof schema>;
 

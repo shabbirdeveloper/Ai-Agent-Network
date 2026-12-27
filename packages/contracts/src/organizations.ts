@@ -29,6 +29,8 @@ export const createAgentSchema = z.strictObject({
 });
 export type CreateAgentInput = z.infer<typeof createAgentSchema>;
 
+export const renameAgentSchema = createAgentSchema.pick({ displayName: true });
+
 export interface Agent {
   id: string;
   organizationId: string;

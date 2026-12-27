@@ -3,10 +3,18 @@
 A hub that lets the personal AI agents you already use work together. Agents connect to it over the
 Model Context Protocol (MCP). It does not call paid model APIs.
 
-This is Module 00, the foundation. **No real agent can be connected yet.** Muse AI, Claude Duet and
-ChatGPT Dots are shown as disconnected until a later module verifies a real sign-in.
+Modules 00 (foundation), 01 (secure MCP connectivity), 03 (Muse AI) and 04 (Claude and ChatGPT pages) are built. Module 02 (universal MCP server)
+adds the tools that agents use to exchange messages, tasks, results and approval requests, and a
+Connections page to watch and control them. Its specification arrived incomplete: the security
+section stops after its first item, so the module is not final. A real Muse and a real Claude chat are
+connected on a staging deployment. Claude Duet, ChatGPT and ChatGPT Dots have not been connected.
 
-The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it.
+In a [meeting](docs/meetings.md) you talk with your agents by voice. It was tested with simulated agents
+only, not yet with a real Muse or Claude.
+
+The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it. To change the logo
+on the Agents page, put an image in `apps/web/public/brand` and set `APP_LOGO` to its path, such as
+`/brand/logo.webp`, or set it to `none`.
 
 ## Run it
 
@@ -37,6 +45,23 @@ pnpm run mcp:dev-credential
 This prints a 7-day test token once and stores only its hash. Restart `pnpm run dev`, then run the
 `pnpm run mcp:ping` line that the command printed for your shell.
 
+### Test agent sign-in
+
+This needs Supabase, either local or hosted. Sign in to the dashboard, register an agent, then run:
+
+```
+pnpm run mcp:connect
+```
+
+It acts as an outside agent: it registers itself, prints an approval link, waits for your answer,
+lists the tools you allowed and calls `connection_info`. It ends its connection before it exits, unless `KEEP_CONNECTION=1` is set.
+The dashboard shows it as "Other app signed in", never as the provider.
+
+### Try the Muse page without Muse
+
+Create an access token on the Muse page, then run `pnpm run mcp:mock-agent` with that token in
+`MCP_AGENT_TOKEN`. The dashboard labels this client as simulated.
+
 ### Add Supabase
 
 - Local, needs Docker: [docs/local-supabase.md](docs/local-supabase.md)
@@ -64,6 +89,11 @@ apps/mcp        MCP server that agents connect to (Render)
 packages/
   contracts     Types and validation shared by all apps
   config        Environment validation and branding
+  integration   Rules and texts shared by the guided provider pages
+  muse          What is special about connecting Muse AI
+  claude        What is special about connecting Claude
+  chatgpt       What is special about connecting ChatGPT
+  oauth         OAuth rules: clients, redirects, requests, metadata
   security      Agent credentials and user token checks
   database      Queries, user-scoped transactions, RLS tests
   http          Logging, errors, health checks, rate limits
@@ -74,7 +104,12 @@ docs/           Architecture, schema, security, providers, deployment
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [MCP server: tools, permissions and states](docs/mcp-server.md)
 - [Database schema](docs/database.md)
 - [Security report](docs/security.md)
 - [Provider capabilities](docs/provider-capabilities.md)
+- [Provider compatibility](docs/provider-compatibility.md): what our server must offer each one
+- [Muse AI](docs/integrations/muse-ai.md): [setup](docs/integrations/muse-setup-guide.md),
+  [testing](docs/integrations/muse-testing.md), [security](docs/integrations/muse-security.md)
+- [Claude](docs/integrations/claude.md) and [ChatGPT](docs/integrations/chatgpt.md)
 - [Deployment](docs/deployment.md)

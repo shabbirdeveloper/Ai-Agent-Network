@@ -1,0 +1,76 @@
+import type { AgentLink, Organization } from '@platform/contracts';
+import { MUSE_PROVIDER, isRealConnection } from '@platform/muse';
+import type { Metadata } from 'next';
+import { AutoRefresh } from '@/components/connections/auto-refresh';
+import { AgentList } from '@/components/integrations/agent-list';
+import { ProviderInfo } from '@/components/integrations/provider-info';
+import { RegisterCard } from '@/components/integrations/register-card';
+import { museStatus } from '@/components/muse/status';
+import { Alert, AlertTitle } from '@/components/ui/alert';
+import { loadManagedOrganizations } from '@/lib/agent-management';
+import { loadAgentLinks } from '@/lib/connections';
+import { INTEGRATION_PATHS } from '@/lib/integration-guides';
+import { requireSession, type Session } from '@/lib/session';
+
+export const metadata: Metadata = { title: 'Muse AI' };
+
+async function load(
+  session: Session,
+): Promise<{ links: AgentLink[]; organizations: Organization[] } | null> {
+  if (session.state !== 'signed_in') return null;
+  try {
+    const [links, organizations] = await Promise.all([
+      loadAgentLinks(session.accessToken),
+      loadManagedOrganizations(session.accessToken),
+    ]);
+    return { links: links.filter(({ provider }) => provider === MUSE_PROVIDER), organizations };
+  } catch (error) {
+    console.error('Could not load Muse agents', error);
+    return null;
+  }
+}
+
+export default async function MusePage() {
+  const session = await requireSession();
+  const data = await load(session);
+  return (
+    <>
+      <div className="space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">Muse AI</h1>
+        <p className="max-w-prose text-muted-foreground">
+          Connect the Muse you already use to this platform, and choose exactly what it may do here.
+        </p>
+      </div>
+      <ProviderInfo
+        provider={MUSE_PROVIDER}
+        name="Muse"
+        callsNote="Muse calls us, never the other way around, and only while you use it or on a schedule that you set in Muse."
+        connected={data?.links.some(isRealConnection) ?? false}
+      />
+      {data ? (
+        <>
+          <AutoRefresh />
+          {data.links.length > 0 ? (
+            <AgentList
+              title="Your Muse agents"
+              path={INTEGRATION_PATHS[MUSE_PROVIDER]}
+              agents={data.links.map((link) => ({ link, view: museStatus(link) }))}
+            />
+          ) : null}
+          <RegisterCard
+            provider={MUSE_PROVIDER}
+            title="Connect a Muse agent"
+            defaultName="My Muse"
+            organizations={data.organizations}
+          />
+        </>
+      ) : null}
+      {session.state === 'signed_in' && !data ? (
+        <Alert role="alert">
+          <AlertTitle>Muse agents could not be loaded</AlertTitle>
+          <p>The API is not answering. Check System status, then reload this page.</p>
+        </Alert>
+      ) : null}
+    </>
+  );
+}

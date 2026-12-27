@@ -17,7 +17,15 @@ export interface ProviderDefinition {
   readonly documentedSupport: string;
   /** What must be proven before this provider can be integrated. */
   readonly openQuestion: string;
+  /** What stays open once the provider has connected here, when that answers `openQuestion`. */
+  readonly openQuestionOnceConnected?: string;
   readonly documentationUrl: string;
+  /**
+   * Addresses on the vendor's own hosts that take people back after sign-in. Only the vendor can
+   * receive a code sent there. An entry that ends in "/" matches everything below it. The evidence
+   * for each address is in docs/provider-compatibility.md.
+   */
+  readonly signInCallbacks: readonly string[];
 }
 
 export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition>> = {
@@ -25,9 +33,17 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     id: 'meta_muse',
     name: 'Muse AI',
     vendor: 'Meta',
-    documentedSupport: 'Meta’s connector terms list MCP servers as a supported kind of connector.',
-    openQuestion: 'Which sign-in methods Muse accepts for a custom MCP server.',
-    documentationUrl: 'https://platform.muse.ai/',
+    documentedSupport:
+      'Muse can create custom connectors when you ask it to. Meta does not name MCP on that page.',
+    openQuestion:
+      'Whether your own Muse can connect here. Others report that theirs reached MCP servers.',
+    openQuestionOnceConnected: 'Whether tasks you schedule in Muse can use this connection.',
+    documentationUrl: 'https://www.meta.com/help/superintelligence/1687253048996149/',
+    // Not documented by Meta, but seen in several independent reports, on two hosts that Meta runs.
+    signInCallbacks: [
+      'https://agent.meta.ai/api/hatch/oauth/callback',
+      'https://muse.ai/api/hatch/oauth/callback',
+    ],
   },
   anthropic_claude_duet: {
     id: 'anthropic_claude_duet',
@@ -37,6 +53,7 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     openQuestion: 'Whether custom connectors, not just listed ones, work inside Duet.',
     documentationUrl:
       'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
+    signInCallbacks: ['https://claude.ai/api/mcp/auth_callback'],
   },
   openai_chatgpt_dots: {
     id: 'openai_chatgpt_dots',
@@ -46,5 +63,20 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     openQuestion: 'Whether a dot can use a custom MCP server, and on which plans.',
     documentationUrl:
       'https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt',
+    signInCallbacks: [
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+      'https://chatgpt.com/connector/oauth/',
+    ],
   },
 };
+
+/** What is still unproven about a provider, given whether it has connected here. */
+export const openQuestionFor = (provider: ProviderDefinition, connected: boolean): string =>
+  (connected ? provider.openQuestionOnceConnected : undefined) ?? provider.openQuestion;
+
+/** Whether a sign-in goes to an address that belongs to the provider. */
+export function isProviderCallback(provider: AgentProvider, redirectUri: string): boolean {
+  return PROVIDER_CATALOG[provider].signInCallbacks.some((callback) =>
+    callback.endsWith('/') ? redirectUri.startsWith(callback) : redirectUri === callback,
+  );
+}

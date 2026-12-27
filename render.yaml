@@ -22,6 +22,8 @@ services:
       - { key: APP_ENV, value: production }
       - { key: HOST, value: 0.0.0.0 }
       - { key: TRUST_PROXY_HOPS, value: '1' }
+      # The public address of the MCP service below, such as https://agent-platform-mcp.onrender.com
+      - { key: MCP_PUBLIC_URL, sync: false }
       - { key: SUPABASE_URL, sync: false }
       - { key: API_DATABASE_URL, sync: false }
       - { key: DATABASE_CA_CERT, sync: false }
@@ -43,5 +45,8 @@ services:
       - { key: TRUST_PROXY_HOPS, value: '1' }
       # The public host name only, such as agent-platform-mcp.onrender.com
       - { key: MCP_ALLOWED_HOSTS, sync: false }
+      # The same address as in the API service, and the address of the dashboard on Vercel
+      - { key: MCP_PUBLIC_URL, sync: false }
+      - { key: WEB_PUBLIC_URL, sync: false }
       - { key: AGENT_GATEWAY_DATABASE_URL, sync: false }
       - { key: DATABASE_CA_CERT, sync: false }

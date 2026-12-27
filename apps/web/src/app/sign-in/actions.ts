@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { connectReturnPath } from '@/lib/return-path';
 import { createSupabaseClient } from '@/lib/supabase/server';
 
 export interface SignInState {
@@ -37,7 +38,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
       email,
     };
   }
-  redirect('/agents');
+  redirect(connectReturnPath(form.get('next')) ?? '/agents');
 }
 
 export async function signOut(): Promise<void> {

@@ -1,6 +1,18 @@
-import { OAuthError, OAuthErrorCode, type OAuthTokenVerifier } from '@modelcontextprotocol/server';
-import type { AgentScope } from '@platform/contracts';
+import {
+  OAuthError,
+  OAuthErrorCode,
+  type AuthInfo,
+  type OAuthTokenVerifier,
+} from '@modelcontextprotocol/server';
+import type { AuthenticatedGrantRow } from '@platform/database';
+import { hashSecret } from '@platform/oauth';
 import { parseAgentCredential, type AgentAuthenticator } from '@platform/security';
+import { LOCAL_AGENT_ID } from './dev-credential.js';
+import type { ToolCaller } from './tools/runner.js';
+
+export interface AccessTokenVerifier {
+  authenticate(token: string): Promise<AuthenticatedGrantRow | null>;
+}
 
 /**
  * Adapts our authenticators to the SDK's token verifier. Authenticators are tried in order, and a
@@ -8,6 +20,7 @@ import { parseAgentCredential, type AgentAuthenticator } from '@platform/securit
  */
 export function createTokenVerifier(
   authenticators: readonly AgentAuthenticator[],
+  oauth: AccessTokenVerifier | null,
 ): OAuthTokenVerifier {
   return {
     async verifyAccessToken(token) {
@@ -25,10 +38,39 @@ export function createTokenVerifier(
             };
           }
         }
+      } else {
+        const grant = await oauth?.authenticate(token);
+        if (grant) {
+          return {
+            token,
+            clientId: grant.agentId,
+            scopes: grant.scopes,
+            expiresAt: Math.floor(grant.expiresAt.getTime() / 1000),
+            extra: {
+              organizationId: grant.organizationId,
+              agentName: grant.agentName,
+              organizationName: grant.organizationName,
+            },
+          };
+        }
       }
       throw new OAuthError(OAuthErrorCode.InvalidToken, 'The credential is invalid or expired');
     },
   };
 }
 
-export const REQUIRED_SCOPE: AgentScope = 'mcp:connect';
+/** The caller for the tool runner, with the hashes that the database checks for every call. */
+export function toolCaller(auth: AuthInfo | undefined): ToolCaller | null {
+  if (!auth) return null;
+  const presented = parseAgentCredential(auth.token);
+  const accessHash = presented ? null : hashSecret('access', auth.token);
+  const proof = presented ?? (accessHash ? { keyId: null, secretHash: accessHash } : null);
+  return (
+    proof && {
+      agentId: auth.clientId,
+      scopes: auth.scopes,
+      proof,
+      local: auth.clientId === LOCAL_AGENT_ID,
+    }
+  );
+}

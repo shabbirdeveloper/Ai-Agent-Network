@@ -1,5 +1,7 @@
+import { AGENT_SCOPES } from '@platform/contracts';
 import { createPostgresDatabase } from '@platform/database';
 import { createLogger, startServer } from '@platform/http';
+import { createClientResolver, mcpResource } from '@platform/oauth';
 import { createUserTokenVerifier } from '@platform/security';
 import { createApiApp } from './app.js';
 import { readApiEnvironment } from './env.js';
@@ -24,7 +26,20 @@ if (!database || !verifyUserToken) {
 }
 
 startServer({
-  app: createApiApp({ logger, trustProxyHops: env.TRUST_PROXY_HOPS, database, verifyUserToken }),
+  app: createApiApp({
+    logger,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
+    database,
+    verifyUserToken,
+    authorizationServer: {
+      issuer: env.MCP_PUBLIC_URL,
+      resource: mcpResource(env.MCP_PUBLIC_URL),
+      scopes: [...AGENT_SCOPES],
+      resolveClient: createClientResolver(undefined, (error) => {
+        logger.warn({ err: error }, 'could not load client metadata');
+      }),
+    },
+  }),
   host: env.HOST,
   port: env.PORT,
   logger,
