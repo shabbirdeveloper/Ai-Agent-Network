@@ -1,7 +1,8 @@
 import { PROVIDER_CATALOG, isVerifiedConnection, type AgentConnection } from '@platform/contracts';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { DisconnectButton } from './disconnect-button';
+import { ProviderLogo } from './provider-logo';
 
 function describe(agent: AgentConnection) {
   if (isVerifiedConnection(agent)) {
@@ -35,7 +36,7 @@ export function RegisteredAgents({ agents }: { agents: AgentConnection[] }) {
       <h2 id="registered-agents" className="text-xl font-semibold">
         Registered agents
       </h2>
-      <Card className="rounded-2xl shadow-raised">
+      <Card>
         <ul className="divide-y">
           {agents.map((agent) => {
             const { label, variant, detail } = describe(agent);
@@ -45,15 +46,18 @@ export function RegisteredAgents({ agents }: { agents: AgentConnection[] }) {
                 key={agent.agentId}
                 className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5"
               >
-                <div className="min-w-0 space-y-1 text-sm">
-                  <p className="text-base font-medium wrap-anywhere">{agent.agentName}</p>
-                  <p className="wrap-anywhere text-muted-foreground">
-                    {PROVIDER_CATALOG[agent.provider].name}, {agent.organizationName}
-                  </p>
-                  {detail ? <p className="wrap-anywhere">{detail}</p> : null}
+                <div className="flex min-w-0 items-start gap-4">
+                  <ProviderLogo provider={agent.provider} className="mt-0.5 size-8 shrink-0" />
+                  <div className="min-w-0 space-y-1 text-sm">
+                    <p className="text-base font-medium wrap-anywhere">{agent.agentName}</p>
+                    <p className="wrap-anywhere text-muted-foreground">
+                      {PROVIDER_CATALOG[agent.provider].name}, {agent.organizationName}
+                    </p>
+                    {detail ? <p className="wrap-anywhere">{detail}</p> : null}
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Badge variant={variant}>{label}</Badge>
+                  <StatusBadge variant={variant}>{label}</StatusBadge>
                   {live && agent.canManage ? (
                     <DisconnectButton
                       organizationId={agent.organizationId}

@@ -48,6 +48,8 @@ for (const path of [
 ]) {
   test(`${path} is accessible and does not scroll sideways`, async ({ page }) => {
     await page.goto(path);
+    // The loading screen comes first. Check the page itself, not its placeholder.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations).toEqual([]);
     const overflow = await page.evaluate(

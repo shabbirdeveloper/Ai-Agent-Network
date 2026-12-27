@@ -21,6 +21,7 @@ import { isLiveAccess } from '@/components/integrations/wizard-steps';
 import { CredentialForm } from '@/components/muse/forms';
 import { museStatus } from '@/components/muse/status';
 import { ConnectionWizard } from '@/components/muse/wizard';
+import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { describeFailure } from '@/lib/api-client';
@@ -109,19 +110,20 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
   // The newest one decides, because replacing keeps its permissions.
   const canKeep = management?.access.credentials[0]?.revokedAt === null;
 
+  const view = museStatus(link);
+
   return (
     <>
-      <div className="space-y-2">
-        <p className="text-sm">
-          <Link href="/integrations/muse" className="font-medium text-primary underline">
-            All Muse agents
-          </Link>
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{link.agentName}</h1>
-        <p className="wrap-anywhere text-muted-foreground">Muse AI, {link.organizationName}</p>
-        <LiveUpdates {...agent} />
-      </div>
-      <StatusCard link={link} view={museStatus(link)} />
+      <p className="text-sm">
+        <Link href="/integrations/muse" className="font-medium text-primary underline">
+          All Muse agents
+        </Link>
+      </p>
+      <PageHero title={link.agentName} provider={MUSE_PROVIDER} connected={view.variant === 'live'}>
+        Muse AI, {link.organizationName}
+      </PageHero>
+      <LiveUpdates {...agent} />
+      <StatusCard link={link} view={view} />
       {management ? (
         <ConnectionWizard
           agent={agent}

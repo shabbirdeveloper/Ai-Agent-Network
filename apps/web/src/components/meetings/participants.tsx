@@ -4,6 +4,7 @@ import { ProviderLogo } from '@/components/agents/provider-logo';
 import { CopyBlock } from '@/components/integrations/copy-block';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 import { JOIN_MESSAGE, STATE_LABELS, describeStay } from './labels';
 
@@ -20,23 +21,28 @@ function ParticipantRow({ participant, speaking, mayJoin }: ParticipantRowProps)
   return (
     <li
       className={cn(
-        'flex items-start gap-3 rounded-lg border p-3',
-        speaking && 'border-line-live bg-line-live-soft',
+        'flex items-start gap-3 rounded-xl border p-3',
+        speaking && 'border-line-live bg-line-live-soft ring-2 ring-line-live',
       )}
     >
-      <ProviderLogo provider={provider} className="mt-0.5 size-6 shrink-0" />
+      <span className="grid size-11 shrink-0 place-items-center rounded-full border bg-card">
+        <ProviderLogo
+          provider={provider}
+          className={cn('size-6', (state === 'not_joined' || state === 'gone') && 'opacity-40')}
+        />
+      </span>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 font-medium wrap-anywhere">{name}</p>
+          <p className="min-w-0 text-base font-semibold wrap-anywhere">{name}</p>
           {speaking ? (
-            <Badge variant="live">
-              <Volume2 aria-hidden="true" />
+            <Badge variant="live" className="gap-2 rounded-md px-3 py-1">
+              <Volume2 aria-hidden="true" className="motion-safe:animate-pulse" />
               Speaking
             </Badge>
           ) : (
-            <Badge variant={variant}>
+            <StatusBadge variant={variant}>
               {state === 'listening' && waitingTurn === 'queued' ? 'Next' : label}
-            </Badge>
+            </StatusBadge>
           )}
         </div>
         {stay ? <p className="text-sm text-muted-foreground">{stay}</p> : null}

@@ -105,7 +105,12 @@ export function DisconnectForm({ agent, name }: { agent: AgentReference; name: s
   return (
     <form action={action} className="space-y-2">
       <AgentFields {...agent} />
-      <Button type="submit" variant="outline" className="text-destructive" disabled={pending}>
+      <Button
+        type="submit"
+        variant="outline"
+        className="h-auto min-h-10 max-w-full shrink py-2 wrap-anywhere whitespace-normal text-destructive"
+        disabled={pending}
+      >
         {pending ? 'Disconnecting…' : `Disconnect ${name} and revoke its access`}
       </Button>
       <FormError message={state.error} />

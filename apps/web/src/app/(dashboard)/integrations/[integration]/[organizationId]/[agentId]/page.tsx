@@ -20,6 +20,7 @@ import { SignInWizard } from '@/components/integrations/sign-in-wizard';
 import { StatusCard } from '@/components/integrations/status-card';
 import { TryIt } from '@/components/integrations/try-it';
 import { isLiveAccess } from '@/components/integrations/wizard-steps';
+import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { describeFailure } from '@/lib/api-client';
 import {
@@ -121,21 +122,24 @@ export default async function IntegrationAgentPage({
       )
     : false;
 
+  const view = guidedStatus(guide, link, connection);
+
   return (
     <>
-      <div className="space-y-2">
-        <p className="text-sm">
-          <Link href={listPath} className="font-medium text-primary underline">
-            All {guide.name} agents
-          </Link>
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{link.agentName}</h1>
-        <p className="wrap-anywhere text-muted-foreground">
-          {guide.name}, {link.organizationName}
-        </p>
-        <LiveUpdates {...agent} />
-      </div>
-      <StatusCard link={link} view={guidedStatus(guide, link, connection)} />
+      <p className="text-sm">
+        <Link href={listPath} className="font-medium text-primary underline">
+          All {guide.name} agents
+        </Link>
+      </p>
+      <PageHero
+        title={link.agentName}
+        provider={guide.provider}
+        connected={view.variant === 'live'}
+      >
+        {guide.name}, {link.organizationName}
+      </PageHero>
+      <LiveUpdates {...agent} />
+      <StatusCard link={link} view={view} />
       <p className="max-w-prose text-sm text-muted-foreground">
         <span className="font-medium text-foreground">{guide.limit.title}.</span> {guide.limit.text}
       </p>

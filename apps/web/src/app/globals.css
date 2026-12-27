@@ -28,6 +28,7 @@
   --hub-orbit: #6ee7b7;
   --line-open: #b27a1c;
   --line-open-soft: #fbf0da;
+  --line-open-bright: #e3a83f;
   --line-open-text: #704700;
   --line-live: #1c8a5f;
   --line-live-soft: #def3e8;
@@ -60,6 +61,7 @@
   --color-hub-orbit: var(--hub-orbit);
   --color-line-open: var(--line-open);
   --color-line-open-soft: var(--line-open-soft);
+  --color-line-open-bright: var(--line-open-bright);
   --color-line-open-text: var(--line-open-text);
   --color-line-live: var(--line-live);
   --color-line-live-soft: var(--line-live-soft);
@@ -71,6 +73,13 @@
 }
 
 @layer base {
+  /* Keeps a focused field clear of the talk bar that is fixed to the bottom of small screens. */
+  @media (width < 64rem) {
+    html:has([data-talk-bar]) {
+      scroll-padding-bottom: 13rem;
+    }
+  }
+
   * {
     @apply border-border;
   }
