@@ -1,6 +1,6 @@
 'use client';
 
-import { MAX_SPOKEN_LENGTH, type MeetingAction } from '@platform/contracts';
+import { DISCUSSION_ROUNDS, MAX_SPOKEN_LENGTH, type MeetingAction } from '@platform/contracts';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -52,14 +52,14 @@ function Panel({ title, onClose, children }: PanelProps) {
 }
 
 function TypeInstead({ conversation }: { conversation: Conversation }) {
-  const { act, target, sending } = conversation;
+  const { say, sending } = conversation;
   const [text, setText] = useState('');
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         if (!text.trim()) return;
-        void act({ action: 'say', text, agentId: target }).then((sent) => {
+        void say(text).then((sent) => {
           if (sent) setText('');
         });
       }}
@@ -151,14 +151,24 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
             setTarget(event.target.value || null);
           }}
         >
-          <option value="">Everyone, one after the other</option>
+          <option value="">Everyone</option>
           {meeting.participants.map(({ agentId, name }) => (
             <option key={agentId} value={agentId}>
               Only {name}
             </option>
           ))}
         </Select>
+        <p className="text-sm text-muted-foreground">
+          Calling an agent by name goes first: only that one answers, and the others listen.
+        </p>
       </div>
+      {meeting.participants.length > 1 ? (
+        <Toggle
+          label="Agents also answer each other, 2 rounds"
+          checked={conversation.discussing}
+          onChange={conversation.setDiscussing}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {meeting.participants.length > 1 ? (
           <Button
@@ -167,10 +177,10 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
             className="h-11"
             disabled={sending || present.length < 2}
             onClick={() => {
-              ask({ action: 'discuss', rounds: 2 });
+              ask({ action: 'discuss', rounds: DISCUSSION_ROUNDS });
             }}
           >
-            Let them discuss, 2 rounds
+            Discuss more, 2 rounds
           </Button>
         ) : null}
         <Button

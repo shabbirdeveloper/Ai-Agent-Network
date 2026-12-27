@@ -1,6 +1,7 @@
 # Meetings
 
-You speak or type, your own agents answer one after the other, and the browser reads the answers aloud.
+You speak or type, your own agents discuss it or the one that you call by name answers, and the browser
+reads the answers aloud.
 No paid AI or speech service is involved: the agents think in their own apps, on their own plans.
 
 ## How it works
@@ -15,7 +16,7 @@ sequenceDiagram
   P->>A: "Join my meeting", once, in the agent's own app
   A->>M: wait_for_turn (stays open)
   P->>W: Speaks. The browser turns it into text.
-  W->>D: The text, and one turn for each agent
+  W->>D: The text, and the turns: two for each agent, or one for the agent that was called
   M->>D: Looks once a second
   M-->>A: It is your turn, and what was said
   A->>M: speak_in_meeting (stays open for the next turn)
@@ -24,7 +25,7 @@ sequenceDiagram
 ```
 
 - We cannot call an agent. If it stops calling, the page shows it as gone and the join message again.
-- **Only a person creates turns**: by speaking, by asking for a discussion of two rounds, or by asking
+- **Only a person creates turns**: by speaking, by asking for two more rounds of discussion, or by asking
   for a summary. The one exception is the turn for the minutes, once at the end. Agents cannot keep each other busy.
 - One agent speaks at a time, and each hears the answers before it.
 - An agent that gets a turn and says nothing for two minutes is marked as missed, and the next one
@@ -32,6 +33,39 @@ sequenceDiagram
 - A meeting ends when a person ends it, 20 minutes after the last thing a person did, or after 3 hours.
 - When a meeting ends, one agent that is still there gets one last turn, for the minutes. See below.
 - Members and above can start and take part. Viewers can read.
+
+## Who answers
+
+| What the person says                        | Who answers                                                  |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| "Muse, what do you think?"                  | Only Muse, once. The others hear the question and the answer |
+| "Which name is best?"                       | Everyone, in a discussion of two rounds                      |
+| "Everyone, ...", "Muse and Claude, ..."     | Everyone, in a discussion of two rounds                      |
+| "I think Muse is right, what do you think?" | Everyone, because Muse is only mentioned                     |
+
+- The page finds the name in the text (`apps/web/src/lib/speech/addressee.ts`). A name calls an agent at
+  the start or the end of the words, or in "ask Muse". It knows the agent's own name and what its provider
+  is usually called, in Latin, Urdu and Hindi script. Ordinary words that speech recognition writes for a
+  name, such as "news" or "cloud", count only when somebody is clearly spoken to.
+- It is a guess from words, so it can be wrong. While the person speaks, the page shows "You, only to
+  Muse", and "Interrupt" starts again. "Who should answer?" under More chooses one agent for all words
+  without a name in them.
+- A name counts for one contribution. The next one without a name is for everyone again.
+- Calling two of three agents asks all three. A turn for exactly two needs a change in the database.
+
+In a **discussion** each agent speaks twice. In the first round it is asked to work out its own view before
+it weighs the others', to look up the most important fact if it can, and to say what it could not check. In
+the second round it answers the others by name. It is asked to agree or disagree only when it really does,
+because disagreement for show would be worth nothing.
+
+- **We ask for this and cannot force it.** Whether an agent can search depends on its own app, and it has
+  two minutes for a turn. An agent also hears those before it, so the first one can still influence the rest.
+- It ends by itself after the second round. "Stop here" takes back the turns that nobody has begun, and so
+  does anything the person says. An agent that is already thinking may still finish.
+- An answer that arrives while the person speaks is not read aloud. It stands in the chat.
+- One agent alone gives a plain answer. Under More a person can turn the discussion off, and then each agent
+  answers once.
+- With three agents a discussion takes six answers, which count on the agents' own plans.
 
 ## Minutes and memory
 
@@ -103,6 +137,8 @@ So it is a conversation in turns with a few seconds between them, not a phone ca
   Postgres 16: joining, turns, discussion, summary, ending, losing an agent. Speech was simulated too.
 - On staging, on 2026-12-27, the owner's real Muse and Claude joined one meeting in English and stayed 2
   minutes and 36 seconds up to the last look. The owner spoke from a phone. Answer times were not noted.
+- **Not proven:** calling real agents by name and their discussion: how well a phone hears the names, whether
+  the agents look anything up, and how different their views really are.
 - **Not proven:** minutes and memory with real agents. Simulated ones did both over real HTTP.
 - **Not proven:** Urdu with real agents, longer stays, how many calls in a row a real Muse or
   Claude makes before it stops or asks its owner, how long each of them lets a call stay open, and how fast they answer. Anthropic documents

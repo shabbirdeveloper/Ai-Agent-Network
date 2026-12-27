@@ -1,8 +1,14 @@
 'use client';
 
-import type { Meeting, MeetingAction, MeetingEntry } from '@platform/contracts';
+import {
+  MAX_SPOKEN_LENGTH,
+  type Meeting,
+  type MeetingAction,
+  type MeetingEntry,
+} from '@platform/contracts';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { actInMeetingAction } from '@/app/(dashboard)/meetings/actions';
+import { addresseeOf } from '@/lib/speech/addressee';
 import { MICROPHONE_OFF, Microphone, canListen } from '@/lib/speech/microphone';
 import { SILENT, Speaker, voicesFor } from '@/lib/speech/speaker';
 import { useVoices } from '@/lib/speech/use-voices';
@@ -27,7 +33,11 @@ export function useConversation(initial: Meeting) {
   const [chosenVoices, setChosenVoices] = useState<Readonly<Record<string, string>>>({});
   const [readAloud, setReadAloud] = useState(true);
   const [handsFree, setHandsFree] = useState(false);
-  /** Null asks everyone. */
+  /** Whether agents answer each other when everyone is asked. */
+  const [discussing, setDiscussing] = useState(true);
+  /** Whether the person opened the microphone, rather than the page after an answer. */
+  const [cutIn, setCutIn] = useState(false);
+  /** Null asks everyone. Calling an agent by name goes before this. */
   const [target, setTarget] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,7 +52,8 @@ export function useConversation(initial: Meeting) {
     voices[positionOf(agentId) % Math.max(voices.length, 1)];
 
   const readEntries = (entries: MeetingEntry[]) => {
-    if (!readAloud) return;
+    // The person has the floor. What an agent says meanwhile stands in the chat.
+    if (!readAloud || (mic.listening && (cutIn || mic.heard))) return;
     for (const { fromAgent, agentId, body, isMinutes } of entries) {
       const voice = agentId ? voiceOf(agentId) : undefined;
       // Minutes are there to read. The person has already left the conversation.
@@ -65,7 +76,8 @@ export function useConversation(initial: Meeting) {
           action,
         );
         if (error !== null) setNotice(error);
-        else if (asked === 0) setNotice('No agent that you asked is in the meeting now.');
+        else if (asked === 0 && action.action !== 'stop')
+          setNotice('No agent that you asked is in the meeting now.');
         await refresh();
         return error === null;
       } catch {
@@ -78,22 +90,49 @@ export function useConversation(initial: Meeting) {
     [organizationId, id, refresh],
   );
 
-  const listen = useCallback(() => {
+  /** Whom these words go to, and whether that is because of a name in them. */
+  const recipientOf = useCallback(
+    (text: string): { agentId: string | null; called: boolean } => {
+      const addressee = addresseeOf(text, initial.participants);
+      if (addressee === null) return { agentId: target, called: false };
+      if (addressee === 'everyone') return { agentId: null, called: false };
+      return { agentId: addressee.agentId, called: true };
+    },
+    [initial.participants, target],
+  );
+  const say = useCallback(
+    (text: string) => {
+      const { agentId } = recipientOf(text);
+      // Left out, it is a discussion. An API from before that also accepts it then.
+      const rounds = agentId === null && !discussing ? { rounds: 1 } : {};
+      return act({ action: 'say', text, agentId, ...rounds });
+    },
+    [act, recipientOf, discussing],
+  );
+
+  const open = useCallback(() => {
     speaker.stop();
     microphone.start(language, (text) => {
-      void act({ action: 'say', text: text.slice(0, 2_000), agentId: target });
+      void say(text.slice(0, MAX_SPOKEN_LENGTH));
     });
-  }, [speaker, microphone, language, act, target]);
+  }, [speaker, microphone, language, say]);
+  const listen = () => {
+    setCutIn(true);
+    open();
+  };
 
   const quiet = !speech.busy && !busy && !sending && !mic.listening;
   const reopen = handsFree && meeting.live && quiet && mic.problem === null;
   useEffect(() => {
     if (!reopen) return;
-    const timer = setTimeout(listen, REOPEN_MS);
+    const timer = setTimeout(() => {
+      setCutIn(false);
+      open();
+    }, REOPEN_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [reopen, listen]);
+  }, [reopen, open]);
 
   useEffect(
     () => () => {
@@ -109,12 +148,23 @@ export function useConversation(initial: Meeting) {
     microphone.cancel();
   };
 
+  /** Ends a discussion early. The agent that is thinking may still finish. */
+  const stopDiscussion = () => {
+    speaker.stop();
+    return act({ action: 'stop' });
+  };
+
   return {
     meeting,
     busy,
     offline,
     refresh,
     act,
+    say,
+    recipientOf,
+    stopDiscussion,
+    discussing,
+    setDiscussing,
     sending,
     notice,
     target,

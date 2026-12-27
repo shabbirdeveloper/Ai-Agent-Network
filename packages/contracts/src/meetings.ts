@@ -32,16 +32,27 @@ export const createMeetingSchema = z.strictObject({
 });
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
 
+const MAX_ROUNDS = 3;
+/** Each agent gives its own view, then answers the others once. Then a discussion is over. */
+export const DISCUSSION_ROUNDS = 2;
+
 /** What a person does in a meeting. Only this gives agents a turn. */
 export const meetingActionSchema = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('say'),
     text: text(MAX_SPOKEN_LENGTH),
-    /** Null asks everyone who is in the meeting, one after the other. */
+    /** Only this agent answers and the others just hear it. Null is for everyone who is there. */
     agentId: z.uuid().nullable(),
+    /**
+     * How often each agent speaks when everyone is asked. More than once is a discussion, and that
+     * is also what happens when this is left out.
+     */
+    rounds: z.int().min(1).max(MAX_ROUNDS).optional(),
   }),
   /** The agents answer each other for a fixed number of rounds. */
-  z.strictObject({ action: z.literal('discuss'), rounds: z.int().min(1).max(3) }),
+  z.strictObject({ action: z.literal('discuss'), rounds: z.int().min(1).max(MAX_ROUNDS) }),
+  /** Nobody else gets a turn. An agent that is already thinking may still finish. */
+  z.strictObject({ action: z.literal('stop') }),
   z.strictObject({ action: z.literal('summarize'), agentId: z.uuid() }),
 ]);
 export type MeetingAction = z.infer<typeof meetingActionSchema>;
