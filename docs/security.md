@@ -51,6 +51,8 @@ an append-only audit log.
 | Replayed or repeated writes               | Required `idempotencyKey`, one record per key, a lock against races.                                                      | `tools.test.ts`                       |
 | Flooding                                  | 60 calls a minute per agent, 20 open approval requests, size limits on all text.                                          | `tools.test.ts`                       |
 | Credential guessing                       | Attempts on a known credential appear on the dashboard, counted per hour so they cannot fill the database.                | `tools.test.ts`                       |
+| Agents that keep each other talking       | In a meeting only a person's action creates turns, at most 500 in all. It ends 20 minutes after the person's last action. | `meetings.test.ts`                    |
+| An agent shown as present when it is not  | Presence lasts 8 seconds and is renewed only by an open call. After 45 seconds without one the agent counts as gone.      | `meetings.test.ts`                    |
 | Text that tries to instruct another agent | It cannot be prevented here. The reading agent is told that the text is untrusted, and its permissions limit the harm.    | Design                                |
 
 ## What was tested, and against what
@@ -101,4 +103,6 @@ an append-only audit log.
 11. **Tool call records are never deleted.** Decide on a retention period before heavy use.
 12. **Calls with invalid input are refused before they are recorded**, so they are not in the activity list.
 13. **Changing permissions means connecting again** or issuing a new credential.
-14. **Tokens are not bound to a key (DPoP).** Whoever holds one can use it until it expires or is revoked.
+14. **Spoken words may leave the browser.** Many browsers send the microphone's sound to their maker
+    for recognition, and some voices read text aloud over the network. The page says so. We store only text.
+15. **Tokens are not bound to a key (DPoP).** Whoever holds one can use it until it expires or is revoked.

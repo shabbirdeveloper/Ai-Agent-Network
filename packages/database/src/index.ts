@@ -7,4 +7,5 @@ export * from './grants.js';
 export * from './organizations.js';
 export * from './user-context.js';
 export * from './links.js';
+export * from './meetings.js';
 export * from './tool-calls.js';

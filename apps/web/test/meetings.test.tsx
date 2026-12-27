@@ -1,0 +1,226 @@
+import type { Meeting, MeetingEntry } from '@platform/contracts';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { actInMeetingAction } from '@/app/(dashboard)/meetings/actions';
+import { MeetingRoom } from '@/components/meetings/meeting-room';
+import { splitForSpeech, voicesFor } from '@/lib/speech/speaker';
+
+vi.mock('@/app/(dashboard)/meetings/actions', () => ({
+  actInMeetingAction: vi.fn(() => Promise.resolve({ error: null, asked: 1 })),
+  endMeetingAction: vi.fn(() => Promise.resolve({ error: null })),
+}));
+vi.mock('@/app/(dashboard)/integrations/actions', () => ({ createTaskAction: vi.fn() }));
+
+const ORGANIZATION = '00000000-0000-4000-8000-000000000001';
+const MUSE = '00000000-0000-4000-8000-000000000002';
+const CLAUDE = '00000000-0000-4000-8000-000000000003';
+
+const participant = {
+  provider: 'meta_muse',
+  state: 'listening',
+  waitingTurn: null,
+  stayedSeconds: 125,
+  answers: 2,
+  missed: 0,
+  averageAnswerMs: 6_200,
+} as const;
+const meeting: Meeting = {
+  id: '00000000-0000-4000-8000-000000000004',
+  organizationId: ORGANIZATION,
+  topic: 'Naam',
+  language: 'ur-PK',
+  live: true,
+  createdAt: '2026-12-27T09:00:00Z',
+  canSpeak: true,
+  participants: [
+    { ...participant, agentId: MUSE, name: 'My Muse' },
+    {
+      ...participant,
+      agentId: CLAUDE,
+      name: 'My Claude',
+      provider: 'anthropic_claude_duet',
+      state: 'not_joined',
+      stayedSeconds: null,
+      answers: 0,
+      averageAnswerMs: null,
+    },
+  ],
+  entries: [],
+};
+const entry = (sequence: number, body: string): MeetingEntry => ({
+  id: `00000000-0000-4000-8000-0000000001${String(sequence).padStart(2, '0')}`,
+  sequence,
+  fromAgent: true,
+  agentId: MUSE,
+  speaker: 'My Muse',
+  body,
+  createdAt: '2026-12-27T09:01:00Z',
+  kind: 'answer',
+  answerMs: 5_400,
+});
+
+/** Stands in for the browser's voices. Tests decide when sound starts and ends. */
+class FakeUtterance {
+  onstart: (() => void) | null = null;
+  onend: (() => void) | null = null;
+  constructor(readonly text: string) {}
+}
+const synthesis = {
+  spoken: [] as FakeUtterance[],
+  voices: [] as { name: string; lang: string; voiceURI: string }[],
+  getVoices: () => synthesis.voices,
+  speak: (utterance: FakeUtterance) => synthesis.spoken.push(utterance),
+  cancel: vi.fn(),
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+};
+class FakeRecognition {
+  static current: FakeRecognition | null = null;
+  lang = '';
+  onresult: ((event: unknown) => void) | null = null;
+  onend: (() => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+  abort = vi.fn(() => this.onend?.());
+  start() {
+    FakeRecognition.current = this;
+  }
+  stop() {
+    this.onend?.();
+  }
+  hear(...parts: string[]) {
+    this.onresult?.({ results: parts.map((transcript) => [{ transcript }]) });
+  }
+}
+
+const answerWith = (next: Partial<Meeting>) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(Response.json({ ...meeting, ...next }))),
+  );
+const passes = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+const row = (name: string) => {
+  const card = screen.getByRole('heading', { name: 'In this meeting' }).closest('[data-slot=card]');
+  const [first] = within(card as HTMLElement)
+    .getAllByRole('listitem')
+    .filter((item) => within(item).queryByText(name));
+  if (!first) throw new Error(`no row for ${name}`);
+  return within(first);
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  synthesis.spoken = [];
+  synthesis.voices = [{ name: 'Microsoft Uzma Online (Natural)', lang: 'ur-PK', voiceURI: 'uzma' }];
+  vi.stubGlobal('speechSynthesis', synthesis);
+  vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
+  vi.stubGlobal('webkitSpeechRecognition', FakeRecognition);
+  answerWith({});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe('speech text', () => {
+  it('is split at sentence ends, also in Urdu and Hindi, into short pieces', () => {
+    expect(splitForSpeech('Pehla.  Doosra?')).toEqual(['Pehla.', 'Doosra?']);
+    expect(splitForSpeech('یہ پہلا ہے۔ کیا یہ دوسرا ہے؟')).toHaveLength(2);
+    expect(splitForSpeech('एक है। दो है।')).toHaveLength(2);
+    const long = 'word '.repeat(100).trim();
+    const pieces = splitForSpeech(long);
+    expect(pieces.every((piece) => piece.length <= 160)).toBe(true);
+    expect(pieces.join(' ')).toBe(long);
+    expect(splitForSpeech('x'.repeat(400)).join('')).toBe('x'.repeat(400));
+  });
+
+  it('uses only voices of the same language, natural ones first', () => {
+    const voice = (name: string, lang: string) => ({ name, lang, voiceURI: name });
+    const found = voicesFor(
+      [voice('Kalpana', 'hi-IN'), voice('Salman', 'ur_IN'), voice('Uzma Natural', 'ur-PK')],
+      'ur-PK',
+    );
+    expect(found.map(({ name }) => name)).toEqual(['Uzma Natural', 'Salman']);
+  });
+});
+
+describe('meeting room', () => {
+  it('sends what the person said after a pause, to the chosen agent', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    fireEvent.change(screen.getByLabelText('Who should answer?'), { target: { value: MUSE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speak' }));
+    const recognition = FakeRecognition.current;
+    expect(recognition?.lang).toBe('ur-PK');
+    act(() => recognition?.hear('sab se', 'acha naam?'));
+    expect(screen.getByText('sab se acha naam?')).toBeVisible();
+    expect(actInMeetingAction).not.toHaveBeenCalled();
+    await passes(1_600);
+    expect(actInMeetingAction).toHaveBeenCalledExactlyOnceWith(
+      { organizationId: ORGANIZATION, meetingId: meeting.id },
+      { action: 'say', text: 'sab se acha naam?', agentId: MUSE },
+    );
+  });
+
+  it('reads a new answer aloud once and shows speaking only while it is heard', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    answerWith({ entries: [entry(5, 'Orbit acha hai. Chhota hai.')] });
+    await passes(3_100);
+    expect(synthesis.spoken.map(({ text }) => text)).toEqual(['Orbit acha hai.']);
+    expect(row('My Muse').queryByText('Speaking')).toBeNull();
+    act(() => synthesis.spoken[0]?.onstart?.());
+    expect(row('My Muse').getByText('Speaking')).toBeVisible();
+    act(() => synthesis.spoken[0]?.onend?.());
+    act(() => synthesis.spoken[1]?.onend?.());
+    expect(row('My Muse').queryByText('Speaking')).toBeNull();
+    // The same entry in a later answer is neither shown nor read again.
+    await passes(3_100);
+    expect(synthesis.spoken).toHaveLength(2);
+    expect(screen.getAllByText('Orbit acha hai. Chhota hai.')).toHaveLength(1);
+    expect(screen.getByText('after 5.4 s')).toBeVisible();
+  });
+
+  it('does not read what was said before the page was opened', async () => {
+    render(
+      <MeetingRoom initial={{ ...meeting, entries: [entry(1, 'Old')] }} withoutPermission={[]} />,
+    );
+    await passes(3_100);
+    expect(synthesis.spoken).toEqual([]);
+  });
+
+  it('closes the microphone while an agent speaks and opens it again when asked to', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    fireEvent.click(screen.getByLabelText('Open the microphone again after each answer'));
+    await passes(500);
+    const first = FakeRecognition.current;
+    expect(screen.getByRole('button', { name: 'Done, send' })).toBeVisible();
+    answerWith({ entries: [entry(5, 'Orbit.')] });
+    await passes(3_100);
+    expect(first?.abort).toHaveBeenCalled();
+    act(() => synthesis.spoken[0]?.onstart?.());
+    await passes(2_000);
+    expect(FakeRecognition.current).toBe(first);
+    act(() => synthesis.spoken[0]?.onend?.());
+    await passes(500);
+    expect(FakeRecognition.current).not.toBe(first);
+    expect(actInMeetingAction).not.toHaveBeenCalled();
+  });
+
+  it('says plainly who is missing and what this browser cannot do', () => {
+    synthesis.voices = [{ name: 'Kalpana', lang: 'hi-IN', voiceURI: 'kalpana' }];
+    vi.stubGlobal('webkitSpeechRecognition', undefined);
+    render(<MeetingRoom initial={meeting} withoutPermission={[CLAUDE]} />);
+    expect(row('My Claude').getByText('Not joined')).toBeVisible();
+    expect(row('My Claude').getByText(/no permission for meetings/)).toBeVisible();
+    expect(row('My Muse').getByText('Stayed 2 min · 2 answers · 6.2 s on average')).toBeVisible();
+    expect(screen.getByText('No voice for this language in this browser')).toBeVisible();
+    expect(screen.getByText(/cannot turn speech into text/)).toBeVisible();
+    expect(screen.getByLabelText('Or type')).toBeVisible();
+  });
+
+  it('offers no controls once the meeting has ended', () => {
+    render(<MeetingRoom initial={{ ...meeting, live: false }} withoutPermission={[]} />);
+    expect(screen.getByText('Ended')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Speak' })).toBeNull();
+    expect(screen.queryByLabelText('Or type')).toBeNull();
+  });
+});

@@ -8,7 +8,9 @@ servers. We found no documented way for an outside platform to call into any of 
 to our MCP server, and they exchange messages and tasks through it.
 
 A consequence for later modules: the platform cannot start a conversation with an agent. An agent
-sees new work only when it calls us, on its own schedule or when its owner asks it to.
+sees new work only when it calls us, on its own schedule or when its owner asks it to. A
+[meeting](meetings.md) works around this: its owner asks the agent once to join, and the agent then
+keeps a call open until it is needed.
 
 ## Components
 
@@ -121,6 +123,6 @@ a provider counts as connected: its own sign-in address was used and a ping succ
 
 ## Not built, on purpose
 
-Real provider connections, meetings, conversation threads, workflows, workforce features, invitations,
+Phone or video calls, conversation threads, workflows, workforce features, invitations,
 and member management. The message and task tools are deliberately small: agents can use them, but the
 dashboard shows them only on the page of one agent.
