@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-history';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { ConnectionLog } from '@/components/integrations/connection-log';
 import { Exchange } from '@/components/integrations/exchange';
 import { LiveUpdates } from '@/components/integrations/live-updates';
@@ -23,7 +24,13 @@ import { ConnectionWizard } from '@/components/muse/wizard';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { describeFailure } from '@/lib/api-client';
-import { loadAgentAccess, loadAgentLinks, mcpEndpoint, type AgentAccess } from '@/lib/connections';
+import {
+  loadAgentAccess,
+  loadAgentLinks,
+  mcpEndpoint,
+  type AgentAccess,
+  type AgentReference,
+} from '@/lib/connections';
 import { loadConnectionSteps, loadExchange } from '@/lib/integrations';
 import { loadMuseOAuthDetails } from '@/lib/muse';
 import { requireSession } from '@/lib/session';
@@ -47,6 +54,19 @@ interface Management {
   oauth: MuseOAuthDetails;
 }
 
+async function loadManagement(
+  accessToken: string,
+  agent: AgentReference,
+  before: string | null,
+): Promise<Management> {
+  const [access, steps, oauth] = await Promise.all([
+    loadAgentAccess(accessToken, agent, before),
+    loadConnectionSteps(accessToken, agent),
+    loadMuseOAuthDetails(accessToken),
+  ]);
+  return { access, steps, oauth };
+}
+
 export default async function MuseAgentPage({ params, searchParams }: MuseAgentPageProps) {
   const session = await requireSession();
   const parsed = pageParams.safeParse(await params);
@@ -57,7 +77,7 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
 
   let link: AgentLink | undefined;
   let exchange: AgentExchange;
-  let management: Management | null = null;
+  let management: Management | null;
   try {
     link = (await loadAgentLinks(accessToken)).find(
       (candidate) =>
@@ -66,21 +86,17 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
         candidate.provider === MUSE_PROVIDER,
     );
     if (!link) notFound();
-    exchange = await loadExchange(accessToken, agent);
-    if (link.canManage) {
-      const [access, steps, oauth] = await Promise.all([
-        loadAgentAccess(accessToken, agent, before),
-        loadConnectionSteps(accessToken, agent),
-        loadMuseOAuthDetails(accessToken),
-      ]);
-      management = { access, steps, oauth };
-    }
+    [exchange, management] = await Promise.all([
+      loadExchange(accessToken, agent),
+      link.canManage ? loadManagement(accessToken, agent, before) : null,
+    ]);
   } catch (error) {
     unstable_rethrow(error);
     return (
       <Alert role="alert">
         <AlertTitle>This agent could not be loaded</AlertTitle>
         <p>{describeFailure(error)}</p>
+        <RetryNotice />
       </Alert>
     );
   }

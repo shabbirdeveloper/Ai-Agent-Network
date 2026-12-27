@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-history';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { ConnectionLog } from '@/components/integrations/connection-log';
 import { Exchange } from '@/components/integrations/exchange';
 import { guidedStatus } from '@/components/integrations/guided-status';
@@ -21,7 +22,13 @@ import { TryIt } from '@/components/integrations/try-it';
 import { isLiveAccess } from '@/components/integrations/wizard-steps';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { describeFailure } from '@/lib/api-client';
-import { loadAgentAccess, loadAgentLinks, mcpEndpoint, type AgentAccess } from '@/lib/connections';
+import {
+  loadAgentAccess,
+  loadAgentLinks,
+  mcpEndpoint,
+  type AgentAccess,
+  type AgentReference,
+} from '@/lib/connections';
 import { INTEGRATION_PATHS, findGuide } from '@/lib/integration-guides';
 import { loadAgentConnections, loadConnectionSteps, loadExchange } from '@/lib/integrations';
 import { requireSession } from '@/lib/session';
@@ -43,6 +50,23 @@ export async function generateMetadata({ params }: IntegrationAgentPageProps): P
   return guide ? { title: `${guide.name} connection` } : {};
 }
 
+interface Management {
+  access: AgentAccess;
+  steps: ConnectionStep[];
+}
+
+async function loadManagement(
+  accessToken: string,
+  agent: AgentReference,
+  before: string | null,
+): Promise<Management> {
+  const [access, steps] = await Promise.all([
+    loadAgentAccess(accessToken, agent, before),
+    loadConnectionSteps(accessToken, agent),
+  ]);
+  return { access, steps };
+}
+
 export default async function IntegrationAgentPage({
   params,
   searchParams,
@@ -59,7 +83,7 @@ export default async function IntegrationAgentPage({
   let link: AgentLink | undefined;
   let connection: AgentConnection | undefined;
   let exchange: AgentExchange;
-  let management: { access: AgentAccess; steps: ConnectionStep[] } | null = null;
+  let management: Management | null;
   try {
     const [links, connections] = await Promise.all([
       loadAgentLinks(accessToken),
@@ -73,20 +97,17 @@ export default async function IntegrationAgentPage({
     );
     if (!link) notFound();
     connection = connections.find(({ agentId }) => agentId === agent.agentId);
-    exchange = await loadExchange(accessToken, agent);
-    if (link.canManage) {
-      const [access, steps] = await Promise.all([
-        loadAgentAccess(accessToken, agent, before),
-        loadConnectionSteps(accessToken, agent),
-      ]);
-      management = { access, steps };
-    }
+    [exchange, management] = await Promise.all([
+      loadExchange(accessToken, agent),
+      link.canManage ? loadManagement(accessToken, agent, before) : null,
+    ]);
   } catch (error) {
     unstable_rethrow(error);
     return (
       <Alert role="alert">
         <AlertTitle>This agent could not be loaded</AlertTitle>
         <p>{describeFailure(error)}</p>
+        <RetryNotice />
       </Alert>
     );
   }

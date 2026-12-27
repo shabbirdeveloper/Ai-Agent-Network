@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ConnectAgent } from '@/components/agents/connect-agent';
 import { AgentHub } from '@/components/agents/agent-hub';
 import { RegisteredAgents } from '@/components/agents/registered-agents';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { webEnvironment } from '@/lib/env';
 import { loadManagedOrganizations } from '@/lib/agent-management';
@@ -13,6 +14,11 @@ export const metadata: Metadata = { title: 'Agents' };
 export default async function AgentsPage() {
   const session = await requireSession();
   const { appName, appLogo } = webEnvironment();
+  // Started before the overview is awaited, so that the two do not wait for each other.
+  const organizations =
+    session.state === 'signed_in' ? loadManagedOrganizations(session.accessToken) : null;
+  // A failure still surfaces where the result is awaited. This only covers never getting there.
+  organizations?.catch(() => undefined);
   const { cards, agents, statusLoaded } = await getAgentOverview(session);
   return (
     <>
@@ -27,13 +33,14 @@ export default async function AgentsPage() {
         <Alert role="alert">
           <AlertTitle>Connection status could not be loaded</AlertTitle>
           <p>Agents are shown as disconnected until the API answers. Check System status.</p>
+          <RetryNotice />
         </Alert>
       )}
       <AgentHub appName={appName} appLogo={appLogo} cards={cards} />
-      {session.state === 'signed_in' && statusLoaded ? (
+      {organizations && statusLoaded ? (
         <>
           <RegisteredAgents agents={agents} />
-          <ConnectAgent organizations={await loadManagedOrganizations(session.accessToken)} />
+          <ConnectAgent organizations={await organizations} />
         </>
       ) : null}
     </>

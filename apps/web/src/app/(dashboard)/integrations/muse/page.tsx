@@ -2,6 +2,7 @@ import type { AgentLink, Organization } from '@platform/contracts';
 import { MUSE_PROVIDER, isRealConnection } from '@platform/muse';
 import type { Metadata } from 'next';
 import { AutoRefresh } from '@/components/connections/auto-refresh';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { AgentList } from '@/components/integrations/agent-list';
 import { ProviderInfo } from '@/components/integrations/provider-info';
 import { RegisterCard } from '@/components/integrations/register-card';
@@ -69,6 +70,7 @@ export default async function MusePage() {
         <Alert role="alert">
           <AlertTitle>Muse agents could not be loaded</AlertTitle>
           <p>The API is not answering. Check System status, then reload this page.</p>
+          <RetryNotice />
         </Alert>
       ) : null}
     </>

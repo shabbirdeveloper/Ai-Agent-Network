@@ -3,6 +3,7 @@ import { connectionProof, type IntegrationGuide } from '@platform/integration';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/connections/auto-refresh';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { AgentList } from '@/components/integrations/agent-list';
 import { guidedStatus } from '@/components/integrations/guided-status';
 import { ProviderInfo } from '@/components/integrations/provider-info';
@@ -89,6 +90,7 @@ export default async function IntegrationPage({ params }: IntegrationPageProps) 
         <Alert role="alert">
           <AlertTitle>{name} agents could not be loaded</AlertTitle>
           <p>The API is not answering. Check System status, then reload this page.</p>
+          <RetryNotice />
         </Alert>
       ) : null}
       <ProviderInfo
