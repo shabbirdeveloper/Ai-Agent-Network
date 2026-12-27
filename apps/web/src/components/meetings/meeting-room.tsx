@@ -12,6 +12,7 @@ import { Caption } from './caption';
 import { Invitation } from './invitation';
 import { LANGUAGE_NAMES, isAbsent, minutesOf } from './labels';
 import { Minutes } from './minutes';
+import { RoundChoice } from './round-choice';
 import { Tiles } from './tiles';
 import { useCamera } from './use-camera';
 import { useConversation } from './use-conversation';
@@ -150,6 +151,7 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
             ? 'The meeting cannot be reached. We keep trying. If this stays, reload the page and sign in again.'
             : (endError ?? mic.problem ?? camera.problem ?? notice)}
         </p>
+        {canTalk ? <RoundChoice conversation={conversation} /> : null}
         <Caption conversation={conversation} />
         <CallControls
           conversation={conversation}

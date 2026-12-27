@@ -55,7 +55,7 @@ sequenceDiagram
 - Calling two of three agents asks all three. A turn for exactly two needs a change in the database.
 
 In a **discussion** the agents get their turns by themselves, three rounds unless the person chooses one to
-five under More, where the number of answers is shown. In the first round each agent is asked to work out its
+five below the tiles, where the number of answers is shown. In the first round each agent is asked to work out its
 own view before it weighs the others', to look up the most important fact if it can, and to say what it could
 not check. After that it answers the others by name. It is asked to agree or disagree only when it really does,
 because disagreement for show would be worth nothing.
