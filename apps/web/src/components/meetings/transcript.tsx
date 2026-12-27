@@ -27,7 +27,7 @@ export function Transcript({ entries, participants, language, heard }: Transcrip
       role="log"
       aria-label="What was said"
       tabIndex={0}
-      className="h-[min(28rem,60dvh)] overflow-y-auto rounded-2xl border bg-card p-4 shadow-raised focus-visible:outline-2 focus-visible:outline-ring sm:p-5 lg:h-[32rem]"
+      className="min-h-40 flex-1 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {entries.length === 0 && !heard ? (
         <p className="text-sm text-muted-foreground">Nothing has been said yet.</p>
@@ -39,7 +39,9 @@ export function Transcript({ entries, participants, language, heard }: Transcrip
             <li key={id} className={cn('flex flex-col gap-1', !fromAgent && 'items-end')}>
               <p className="flex flex-wrap items-center gap-2 text-sm wrap-anywhere text-muted-foreground">
                 {fromAgent && provider ? (
-                  <ProviderLogo provider={provider} className="size-5 shrink-0" />
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white">
+                    <ProviderLogo provider={provider} className="size-4" />
+                  </span>
                 ) : null}
                 <span className="font-medium text-foreground">
                   {speaker ?? (fromAgent ? 'A former agent' : 'You')}

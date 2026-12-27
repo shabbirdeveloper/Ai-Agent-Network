@@ -53,9 +53,11 @@ export interface SpeakerState {
   busy: boolean;
   /** The agent that is really heard now, or null. */
   agentId: string | null;
+  /** The words that are heard now. */
+  text: string | null;
 }
 
-export const SILENT: SpeakerState = { busy: false, agentId: null };
+export const SILENT: SpeakerState = { busy: false, agentId: null, text: null };
 
 /** Reads texts aloud one after the other and says whose text is heard at the moment. */
 export class Speaker {
@@ -87,7 +89,8 @@ export class Speaker {
   }
 
   #set(state: SpeakerState) {
-    if (this.#state.busy === state.busy && this.#state.agentId === state.agentId) return;
+    const { busy, agentId, text } = this.#state;
+    if (busy === state.busy && agentId === state.agentId && text === state.text) return;
     this.#state = state;
     for (const listener of this.#listeners) listener();
   }
@@ -98,7 +101,7 @@ export class Speaker {
       this.#set(SILENT);
       return;
     }
-    this.#set({ busy: true, agentId: null });
+    this.#set({ busy: true, agentId: null, text: null });
     const round = this.#round;
     const chunks = splitForSpeech(speech.text);
     const speakChunk = () => {
@@ -114,7 +117,8 @@ export class Speaker {
       utterance.pitch = speech.pitch;
       // Shown as speaking only once sound really starts.
       utterance.onstart = () => {
-        if (round === this.#round) this.#set({ busy: true, agentId: speech.agentId });
+        if (round !== this.#round) return;
+        this.#set({ busy: true, agentId: speech.agentId, text: chunk });
       };
       utterance.onend = speakChunk;
       utterance.onerror = speakChunk;

@@ -1,7 +1,7 @@
 import type { Meeting, MeetingEntry } from '@platform/contracts';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actInMeetingAction } from '@/app/(dashboard)/meetings/actions';
+import { actInMeetingAction, endMeetingAction } from '@/app/(dashboard)/meetings/actions';
 import { MeetingRoom } from '@/components/meetings/meeting-room';
 import { splitForSpeech, voicesFor } from '@/lib/speech/speaker';
 
@@ -99,13 +99,13 @@ const answerWith = (next: Partial<Meeting>) =>
   );
 const passes = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
 const row = (name: string) => {
-  const card = screen.getByRole('heading', { name: 'In this meeting' }).closest('[data-slot=card]');
-  const [first] = within(card as HTMLElement)
+  const [first] = within(screen.getByRole('list', { name: 'In this meeting' }))
     .getAllByRole('listitem')
     .filter((item) => within(item).queryByText(name));
-  if (!first) throw new Error(`no row for ${name}`);
+  if (!first) throw new Error(`no tile for ${name}`);
   return within(first);
 };
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -144,11 +144,87 @@ describe('speech text', () => {
   });
 });
 
+describe('camera', () => {
+  const track = Object.assign(new EventTarget(), { stop: vi.fn(), muted: false });
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
+  const withCamera = (getUserMedia: () => Promise<unknown>) => {
+    const spy = vi.fn(getUserMedia);
+    vi.stubGlobal('navigator', { userAgent: 'test', mediaDevices: { getUserMedia: spy } });
+    return spy;
+  };
+
+  it('starts only when asked, without sound, and is released when turned off', async () => {
+    const getUserMedia = withCamera(() => Promise.resolve(stream));
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    press('More');
+    expect(screen.getByText(/not recorded, saved or sent anywhere/)).toBeVisible();
+    press('Turn camera on');
+    await passes(0);
+    expect(getUserMedia).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ audio: false }));
+    expect(screen.getByLabelText('Your camera')).toBeVisible();
+    press('Speak');
+    expect(row('You').getByText('Microphone on')).toBeVisible();
+    expect(track.stop).not.toHaveBeenCalled();
+    press('Turn camera off');
+    await passes(0);
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText('Your camera')).toBeNull();
+  });
+
+  it('is released when the person leaves or the meeting ends', async () => {
+    withCamera(() => Promise.resolve(stream));
+    const { unmount } = render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('Turn camera on');
+    await passes(0);
+    unmount();
+    expect(track.stop).toHaveBeenCalledOnce();
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('Turn camera on');
+    await passes(0);
+    answerWith({ live: false });
+    await passes(3_100);
+    expect(track.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('is released when permission comes after it was turned off again', async () => {
+    let allow: ((given: unknown) => void) | undefined;
+    withCamera(
+      () =>
+        new Promise((resolve) => {
+          allow = resolve;
+        }),
+    );
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('Turn camera on');
+    await passes(0);
+    press('Turn camera off');
+    await passes(0);
+    allow?.(stream);
+    await passes(0);
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText('Your camera')).toBeNull();
+  });
+
+  it('says when it is blocked, and the meeting goes on', async () => {
+    withCamera(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })));
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('Turn camera on');
+    await passes(0);
+    expect(screen.getByText(/The camera is blocked/)).toBeVisible();
+    press('Speak');
+    expect(screen.getByRole('button', { name: 'Done, send' })).toBeVisible();
+  });
+});
+
 describe('meeting room', () => {
   it('sends what the person said after a pause, to the chosen agent', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('More');
     fireEvent.change(screen.getByLabelText('Who should answer?'), { target: { value: MUSE } });
-    fireEvent.click(screen.getByRole('button', { name: 'Speak' }));
+    press('Close More');
+    expect(screen.getByText('Press Speak. Only My Muse answers.')).toBeVisible();
+    press('Speak');
     const recognition = FakeRecognition.current;
     expect(recognition?.lang).toBe('ur-PK');
     act(() => recognition?.hear('sab se', 'acha naam?'));
@@ -166,16 +242,20 @@ describe('meeting room', () => {
     answerWith({ entries: [entry(5, 'Orbit acha hai. Chhota hai.')] });
     await passes(3_100);
     expect(synthesis.spoken.map(({ text }) => text)).toEqual(['Orbit acha hai.']);
-    expect(row('My Muse').queryByText('Speaking')).toBeNull();
+    expect(row('My Muse').queryByText('Speaking…')).toBeNull();
     act(() => synthesis.spoken[0]?.onstart?.());
-    expect(row('My Muse').getByText('Speaking')).toBeVisible();
+    expect(row('My Muse').getByText('Speaking…')).toBeVisible();
+    expect(screen.getByText('Orbit acha hai.')).toBeVisible();
     act(() => synthesis.spoken[0]?.onend?.());
     act(() => synthesis.spoken[1]?.onend?.());
-    expect(row('My Muse').queryByText('Speaking')).toBeNull();
+    expect(row('My Muse').queryByText('Speaking…')).toBeNull();
     // The same entry in a later answer is neither shown nor read again.
     await passes(3_100);
     expect(synthesis.spoken).toHaveLength(2);
-    expect(screen.getAllByText('Orbit acha hai. Chhota hai.')).toHaveLength(1);
+    press('Chat');
+    expect(
+      within(screen.getByRole('log')).getAllByText('Orbit acha hai. Chhota hai.'),
+    ).toHaveLength(1);
     expect(screen.getByText('after 5.4 s')).toBeVisible();
   });
 
@@ -189,6 +269,7 @@ describe('meeting room', () => {
 
   it('closes the microphone while an agent speaks and opens it again when asked to', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('More');
     fireEvent.click(screen.getByLabelText('Open the microphone again after each answer'));
     await passes(500);
     const first = FakeRecognition.current;
@@ -209,12 +290,28 @@ describe('meeting room', () => {
     synthesis.voices = [{ name: 'Kalpana', lang: 'hi-IN', voiceURI: 'kalpana' }];
     vi.stubGlobal('webkitSpeechRecognition', undefined);
     render(<MeetingRoom initial={meeting} withoutPermission={[CLAUDE]} />);
-    expect(row('My Claude').getByText('Not joined')).toBeVisible();
-    expect(row('My Claude').getByText(/no permission for meetings/)).toBeVisible();
-    expect(row('My Muse').getByText('Stayed 2 min · 2 answers · 6.2 s on average')).toBeVisible();
-    expect(screen.getByText('No voice for this language in this browser')).toBeVisible();
+    expect(row('My Claude').getByText('Cannot join yet')).toBeVisible();
+    expect(screen.getByText(/My Claude has no permission for meetings/)).toBeVisible();
+    expect(screen.getByText(/No voice for this language in this browser/)).toBeVisible();
     expect(screen.getByText(/cannot turn speech into text/)).toBeVisible();
+    press('Chat');
     expect(screen.getByLabelText('Or type')).toBeVisible();
+    press('More');
+    expect(screen.getByText('Stayed 2 min · 2 answers · 6.2 s on average')).toBeVisible();
+  });
+
+  it('ends the meeting only after a second press', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('End');
+    press('Stay');
+    expect(endMeetingAction).not.toHaveBeenCalled();
+    press('End');
+    answerWith({ live: false });
+    press('End meeting');
+    await passes(0);
+    expect(endMeetingAction).toHaveBeenCalledOnce();
+    expect(screen.getByText('Ended')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'End' })).toBeNull();
   });
 
   it('offers no controls once the meeting has ended', () => {

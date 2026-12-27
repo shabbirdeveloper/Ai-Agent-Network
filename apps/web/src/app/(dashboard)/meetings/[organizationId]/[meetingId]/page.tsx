@@ -1,6 +1,5 @@
 import type { AgentLink, Meeting } from '@platform/contracts';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MeetingRoom } from '@/components/meetings/meeting-room';
 import { ApiError } from '@/lib/api-client';
@@ -28,18 +27,11 @@ export default async function MeetingPage({
     throw error;
   }
   return (
-    <>
-      <p className="text-sm">
-        <Link href="/meetings" className="font-medium text-primary underline">
-          All meetings
-        </Link>
-      </p>
-      <MeetingRoom
-        initial={meeting}
-        withoutPermission={links
-          .filter(({ scopes }) => !scopes.includes('meetings:join'))
-          .map(({ agentId }) => agentId)}
-      />
-    </>
+    <MeetingRoom
+      initial={meeting}
+      withoutPermission={links
+        .filter(({ scopes }) => !scopes.includes('meetings:join'))
+        .map(({ agentId }) => agentId)}
+    />
   );
 }
