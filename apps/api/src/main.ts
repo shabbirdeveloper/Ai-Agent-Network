@@ -5,6 +5,7 @@ import { createClientResolver, mcpResource } from '@platform/oauth';
 import { createUserTokenVerifier } from '@platform/security';
 import { createApiApp } from './app.js';
 import { readApiEnvironment } from './env.js';
+import { createGoogleSynthesizer } from './natural-voice.js';
 
 const env = readApiEnvironment(process.env);
 const logger = createLogger('api', env.LOG_LEVEL);
@@ -31,6 +32,12 @@ startServer({
     trustProxyHops: env.TRUST_PROXY_HOPS,
     database,
     verifyUserToken,
+    naturalVoice: env.GOOGLE_TTS_API_KEY
+      ? {
+          synthesize: createGoogleSynthesizer(env.GOOGLE_TTS_API_KEY),
+          monthlyCharacters: env.VOICE_MONTHLY_CHARACTERS,
+        }
+      : null,
     authorizationServer: {
       issuer: env.MCP_PUBLIC_URL,
       resource: mcpResource(env.MCP_PUBLIC_URL),

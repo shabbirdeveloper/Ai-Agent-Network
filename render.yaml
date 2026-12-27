@@ -27,6 +27,8 @@ services:
       - { key: SUPABASE_URL, sync: false }
       - { key: API_DATABASE_URL, sync: false }
       - { key: DATABASE_CA_CERT, sync: false }
+      # Optional: natural voices in meetings (docs/meetings.md)
+      - { key: GOOGLE_TTS_API_KEY, sync: false }
 
   - type: web
     name: agent-platform-mcp

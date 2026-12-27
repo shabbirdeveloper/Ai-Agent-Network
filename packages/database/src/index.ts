@@ -9,3 +9,4 @@ export * from './user-context.js';
 export * from './links.js';
 export * from './meetings.js';
 export * from './tool-calls.js';
+export * from './speech.js';

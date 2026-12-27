@@ -12,9 +12,10 @@ import {
   type MeetingMemory,
   type MeetingSummary,
   type MinutesOfMeeting,
+  type SpeechRequest,
 } from '@platform/contracts';
 import { z } from 'zod';
-import { callApi } from './api-client';
+import { callApi, callApiForBytes } from './api-client';
 
 const meetingsResponse = z.object({ meetings: z.array(meetingSummarySchema) });
 const memoryResponse = z.object({ memory: z.array(meetingMemorySchema) });
@@ -86,6 +87,12 @@ export const actInMeeting = (
   meeting: MeetingReference,
   action: MeetingAction,
 ) => callApi(accessToken, meetingActionResultSchema, 'POST', `${pathOf(meeting)}/actions`, action);
+
+export const loadSpokenPart = (
+  accessToken: string,
+  meeting: MeetingReference,
+  request: SpeechRequest,
+) => callApiForBytes(accessToken, 'POST', `${pathOf(meeting)}/speech`, request);
 
 export const endMeeting = (accessToken: string, meeting: MeetingReference) =>
   callApi(accessToken, z.unknown(), 'POST', `${pathOf(meeting)}/end`);

@@ -2,14 +2,17 @@
 
 import {
   MAX_SPOKEN_LENGTH,
+  NATURAL_VOICES,
   type Meeting,
   type MeetingAction,
   type MeetingEntry,
+  type NaturalVoice,
 } from '@platform/contracts';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { actInMeetingAction } from '@/app/(dashboard)/meetings/actions';
 import { addresseeOf } from '@/lib/speech/addressee';
 import { MICROPHONE_OFF, Microphone, canListen } from '@/lib/speech/microphone';
+import { loadSpeech } from '@/lib/speech/natural-voice';
 import { SILENT, Speaker, voicesFor } from '@/lib/speech/speaker';
 import { useVoices } from '@/lib/speech/use-voices';
 import { useMeeting } from './use-meeting';
@@ -31,6 +34,8 @@ export function useConversation(initial: Meeting) {
   const { id, organizationId, language } = initial;
   const voices = voicesFor(useVoices(), language);
   const [chosenVoices, setChosenVoices] = useState<Readonly<Record<string, string>>>({});
+  const [chosenNatural, setChosenNatural] = useState<Readonly<Record<string, NaturalVoice>>>({});
+  const [wantsNatural, setWantsNatural] = useState(true);
   const [readAloud, setReadAloud] = useState(true);
   const [handsFree, setHandsFree] = useState(false);
   /** Whether agents answer each other when everyone is asked. */
@@ -51,17 +56,32 @@ export function useConversation(initial: Meeting) {
     voices.find(({ voiceURI }) => voiceURI === chosenVoices[agentId]) ??
     voices[positionOf(agentId) % Math.max(voices.length, 1)];
 
+  const naturalVoiceOf = (agentId: string): NaturalVoice =>
+    chosenNatural[agentId] ??
+    NATURAL_VOICES[positionOf(agentId) % NATURAL_VOICES.length] ??
+    NATURAL_VOICES[0];
+  const natural = initial.naturalVoices && wantsNatural && !speech.soundFailed;
+
   const readEntries = (entries: MeetingEntry[]) => {
     // The person has the floor. What an agent says meanwhile stands in the chat.
     if (!readAloud || (mic.listening && (cutIn || mic.heard))) return;
-    for (const { fromAgent, agentId, body, isMinutes } of entries) {
+    for (const { id: entryId, fromAgent, agentId, body, isMinutes } of entries) {
       const voice = agentId ? voiceOf(agentId) : undefined;
       // Minutes are there to read. The person has already left the conversation.
-      if (!fromAgent || !agentId || !voice || isMinutes) continue;
+      if (!fromAgent || !agentId || !(voice || natural) || isMinutes) continue;
       // Otherwise the microphone would hear the agent and send its words as the person's.
       microphone.cancel();
-      const pitch = 1 - Math.floor(positionOf(agentId) / voices.length) * 0.2;
-      speaker.say({ agentId, text: body, language, voice, pitch });
+      const pitch = 1 - Math.floor(positionOf(agentId) / Math.max(voices.length, 1)) * 0.2;
+      const naturalVoice = naturalVoiceOf(agentId);
+      const sound = natural
+        ? (part: number, signal: AbortSignal) =>
+            loadSpeech(
+              `/api/meetings/${organizationId}/${id}`,
+              { entryId, part, voice: naturalVoice },
+              signal,
+            )
+        : undefined;
+      speaker.say({ agentId, text: body, language, voice, pitch, sound });
     }
   };
   const { meeting, busy, refresh, offline } = useMeeting(initial, readEntries);
@@ -134,9 +154,19 @@ export function useConversation(initial: Meeting) {
     };
   }, [reopen, open]);
 
+  useEffect(() => {
+    if (!initial.naturalVoices) return;
+    document.addEventListener('pointerdown', speaker.unlock);
+    document.addEventListener('keydown', speaker.unlock);
+    return () => {
+      document.removeEventListener('pointerdown', speaker.unlock);
+      document.removeEventListener('keydown', speaker.unlock);
+    };
+  }, [initial.naturalVoices, speaker]);
+
   useEffect(
     () => () => {
-      speaker.stop();
+      speaker.close();
       microphone.cancel();
     },
     [speaker, microphone],
@@ -183,6 +213,21 @@ export function useConversation(initial: Meeting) {
     chooseVoice: (agentId: string, voiceUri: string) => {
       setChosenVoices((known) => ({ ...known, [agentId]: voiceUri }));
     },
+    /** Null when this server has none. */
+    natural: initial.naturalVoices
+      ? {
+          on: natural,
+          failed: speech.soundFailed,
+          turn: (on: boolean) => {
+            if (on) speaker.retrySound();
+            setWantsNatural(on);
+          },
+          voiceOf: naturalVoiceOf,
+          choose: (agentId: string, voice: NaturalVoice) => {
+            setChosenNatural((known) => ({ ...known, [agentId]: voice }));
+          },
+        }
+      : null,
     readAloud,
     setReadAloud: (on: boolean) => {
       setReadAloud(on);

@@ -58,7 +58,7 @@ interface MeetingRoomProps {
 /** One meeting, laid out like a video call that fills the screen. */
 export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
   const conversation = useConversation(initial);
-  const { meeting, voices, offline, mic, notice } = conversation;
+  const { meeting, voices, natural, offline, mic, notice } = conversation;
   const canTalk = meeting.live && meeting.canSpeak;
   const camera = useCamera(canTalk);
   // Whoever cannot talk came to read.
@@ -113,7 +113,13 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
             withoutPermission={withoutPermission}
             self={canTalk ? { camera, listening: mic.listening } : null}
           />
-          {canTalk && voices.length === 0 ? (
+          {canTalk && natural?.failed ? (
+            <Notice>
+              Natural voices do not work right now or are used up for this month. The browser reads
+              instead. You can try them again under More.
+            </Notice>
+          ) : null}
+          {canTalk && !natural?.on && voices.length === 0 ? (
             <Notice>
               No voice for this language in this browser, so answers are only written. Open this
               page in Microsoft Edge to hear them.

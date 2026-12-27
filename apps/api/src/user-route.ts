@@ -1,7 +1,7 @@
 import { withUser, type Database, type Queryable } from '@platform/database';
 import { HttpError } from '@platform/http';
 import type { AuthenticatedUser, UserTokenVerifier } from '@platform/security';
-import type { Request, RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import { authenticateRequest } from './authentication.js';
 
 export interface UserRouteDependencies {
@@ -31,6 +31,14 @@ export interface UserRoute {
     prepare: (req: Request) => Promise<Prepared>,
     handler: (context: UserRouteContext & { prepared: Prepared }) => Promise<UserRouteResult>,
   ) => RequestHandler;
+  /**
+   * Runs finish after the transaction was committed, for slow work that needs what was read there. It
+   * sends the answer itself.
+   */
+  finished: <Value>(
+    handler: (context: UserRouteContext) => Promise<Value>,
+    finish: (value: Value, req: Request, res: Response) => Promise<void>,
+  ) => RequestHandler;
 }
 
 /**
@@ -38,11 +46,20 @@ export interface UserRoute {
  * user-scoped transaction instead of the database, so a route cannot skip either check.
  */
 export function createUserRoute({ database, verifyUserToken }: UserRouteDependencies): UserRoute {
-  const prepared: UserRoute['prepared'] = (prepare, handler) => async (req, res) => {
+  const authenticate = async (req: Request) => {
     const user = await authenticateRequest(req, verifyUserToken);
     if (!database) {
       throw new HttpError(503, 'database_not_configured', 'The database is not configured.');
     }
+    return { user, database };
+  };
+  const finished: UserRoute['finished'] = (handler, finish) => async (req, res) => {
+    const { user, database } = await authenticate(req);
+    const value = await withUser(database, user, (tx) => handler({ req, user, tx }));
+    await finish(value, req, res);
+  };
+  const prepared: UserRoute['prepared'] = (prepare, handler) => async (req, res) => {
+    const { user, database } = await authenticate(req);
     const ready = await prepare(req);
     const { status = 200, body } = await withUser(database, user, (tx) =>
       handler({ req, user, tx, prepared: ready }),
@@ -54,6 +71,6 @@ export function createUserRoute({ database, verifyUserToken }: UserRouteDependen
   return Object.assign(
     (handler: (context: UserRouteContext) => Promise<UserRouteResult>) =>
       prepared(() => Promise.resolve(), handler),
-    { prepared },
+    { prepared, finished },
   );
 }

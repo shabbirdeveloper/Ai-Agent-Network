@@ -10,6 +10,7 @@ import {
 } from '@platform/http';
 import type { AuthorizationServer } from '@platform/oauth';
 import express, { type Express } from 'express';
+import type { Synthesizer } from './natural-voice.js';
 import { agentRoutes } from './routes/agents.js';
 import { connectionRoutes } from './routes/connections.js';
 import { credentialRoutes } from './routes/credentials.js';
@@ -19,11 +20,19 @@ import { museRoutes } from './routes/muse.js';
 import { organizationRoutes } from './routes/organizations.js';
 import { createUserRoute, type UserRouteDependencies } from './user-route.js';
 
+export interface NaturalVoiceService {
+  synthesize: Synthesizer;
+  /** Nothing more is sent once this many characters were sent in a month. */
+  monthlyCharacters: number;
+}
+
 export interface ApiDependencies extends UserRouteDependencies {
   logger: Logger;
   trustProxyHops: number;
   authorizationServer: AuthorizationServer;
   requestsPerMinute?: number;
+  /** Reads answers aloud in meetings. Without it the browser's own voices are used. */
+  naturalVoice?: NaturalVoiceService | null;
 }
 
 const DATABASE_ERRORS: Readonly<Record<DatabaseErrorKind, [number, string, string]>> = {
@@ -44,6 +53,7 @@ export function createApiApp({
   trustProxyHops,
   authorizationServer,
   requestsPerMinute = 240,
+  naturalVoice = null,
   database,
   verifyUserToken,
 }: ApiDependencies): Express {
@@ -71,7 +81,7 @@ export function createApiApp({
     connectionRoutes(userRoute, authorizationServer),
     linkRoutes(userRoute),
     agentRoutes(userRoute),
-    meetingRoutes(userRoute),
+    meetingRoutes(userRoute, naturalVoice),
     museRoutes(userRoute, { mcpOrigin: authorizationServer.issuer }),
   );
   app.use(notFound, errorHandler(mapDatabaseError));

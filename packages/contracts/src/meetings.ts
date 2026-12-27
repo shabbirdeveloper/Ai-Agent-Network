@@ -115,6 +115,8 @@ export const meetingSchema = z.object({
   live: z.boolean(),
   createdAt: timestamp,
   canSpeak: z.boolean(),
+  /** Whether this server can read answers aloud with voices better than the browser's. */
+  naturalVoices: z.boolean().default(false),
   /** The agent that is asked for the minutes now, after the end of the meeting. */
   minutesBy: z.string().nullable().default(null),
   participants: z.array(meetingParticipantSchema),

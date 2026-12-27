@@ -1,11 +1,16 @@
-import type { Meeting, MeetingEntry, MeetingMemory } from '@platform/contracts';
+import {
+  splitForSpeech,
+  type Meeting,
+  type MeetingEntry,
+  type MeetingMemory,
+} from '@platform/contracts';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actInMeetingAction, endMeetingAction } from '@/app/(dashboard)/meetings/actions';
 import { LastMinutes } from '@/components/meetings/last-minutes';
 import { MeetingMemorySection } from '@/components/meetings/meeting-memory';
 import { MeetingRoom } from '@/components/meetings/meeting-room';
-import { splitForSpeech, voicesFor } from '@/lib/speech/speaker';
+import { voicesFor } from '@/lib/speech/speaker';
 
 vi.mock('@/app/(dashboard)/meetings/actions', () => ({
   actInMeetingAction: vi.fn(() => Promise.resolve({ error: null, asked: 1 })),
@@ -34,6 +39,7 @@ const meeting: Meeting = {
   live: true,
   createdAt: '2026-12-27T09:00:00Z',
   canSpeak: true,
+  naturalVoices: false,
   minutesBy: null,
   participants: [
     { ...participant, agentId: MUSE, name: 'My Muse' },
@@ -355,6 +361,75 @@ describe('meeting room', () => {
     await passes(500);
     expect(FakeRecognition.current).not.toBe(first);
     expect(actInMeetingAction).not.toHaveBeenCalled();
+  });
+
+  describe('with natural voices', () => {
+    const sources: { onended: (() => void) | null; start: () => void; stop: () => void }[] = [];
+    const load = vi.fn<(address: string, init: RequestInit) => Promise<Response>>();
+    const wanted = () =>
+      load.mock.calls.map(([, init]) => JSON.parse(init.body as string) as unknown);
+
+    beforeEach(() => {
+      sources.length = 0;
+      vi.stubGlobal(
+        'AudioContext',
+        class {
+          state = 'running';
+          destination = {};
+          resume = () => Promise.resolve();
+          close = () => Promise.resolve();
+          decodeAudioData = (data: ArrayBuffer) => Promise.resolve(data);
+          createBufferSource = () => {
+            const source = { onended: null, connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
+            sources.push(source);
+            return source;
+          };
+        },
+      );
+      load.mockReset().mockImplementation(() => Promise.resolve(new Response('sound')));
+      const answered = { ...meeting, naturalVoices: true, entries: [entry(5, 'Orbit. Chhota.')] };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((address: string, init: RequestInit) =>
+          address.endsWith('/speech')
+            ? load(address, init)
+            : Promise.resolve(Response.json(answered)),
+        ),
+      );
+    });
+
+    it('plays each sentence in turn, and stops when the person cuts in', async () => {
+      render(<MeetingRoom initial={{ ...meeting, naturalVoices: true }} withoutPermission={[]} />);
+      await passes(3_100);
+      expect(sources).toHaveLength(1);
+      expect(row('My Muse').getByText('Speaking…')).toBeVisible();
+      expect(screen.getByText('Orbit.')).toBeVisible();
+      const { id: entryId } = entry(5, '');
+      expect(wanted()).toEqual([
+        { entryId, part: 0, voice: 'Kore' },
+        { entryId, part: 1, voice: 'Kore' },
+      ]);
+      act(() => sources[0]?.onended?.());
+      await passes(0);
+      expect(screen.getByText('Chhota.')).toBeVisible();
+      press('Interrupt and speak');
+      expect(sources[1]?.stop).toHaveBeenCalled();
+      await passes(0);
+      expect(synthesis.spoken).toEqual([]);
+    });
+
+    it('goes on with the voice of the browser when they fail, and says so', async () => {
+      load.mockImplementation(() => Promise.resolve(new Response(null, { status: 429 })));
+      render(<MeetingRoom initial={{ ...meeting, naturalVoices: true }} withoutPermission={[]} />);
+      await passes(3_100);
+      expect(synthesis.spoken.map(({ text }) => text)).toEqual(['Orbit.']);
+      expect(screen.getByText(/Natural voices do not work right now/)).toBeVisible();
+      press('More');
+      expect(screen.getByLabelText('Natural voices')).not.toBeChecked();
+      fireEvent.click(screen.getByLabelText('Natural voices'));
+      expect(screen.queryByText(/Natural voices do not work right now/)).toBeNull();
+      expect(screen.getByLabelText('My Claude')).toHaveValue('Puck');
+    });
   });
 
   it('says plainly who is missing and what this browser cannot do', () => {
