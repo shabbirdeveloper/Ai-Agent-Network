@@ -32,9 +32,9 @@ export const createMeetingSchema = z.strictObject({
 });
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
 
-const MAX_ROUNDS = 3;
-/** Each agent gives its own view, then answers the others once. Then a discussion is over. */
-export const DISCUSSION_ROUNDS = 2;
+export const MAX_ROUNDS = 5;
+/** First each agent gives its own view, then they answer each other. Used when nothing is chosen. */
+export const DISCUSSION_ROUNDS = 3;
 
 /** What a person does in a meeting. Only this gives agents a turn. */
 export const meetingActionSchema = z.discriminatedUnion('action', [
@@ -115,6 +115,8 @@ export const meetingSchema = z.object({
   live: z.boolean(),
   createdAt: timestamp,
   canSpeak: z.boolean(),
+  /** The most rounds a person can choose. Zero from an API that is older than that choice. */
+  maxRounds: z.int().default(0),
   /** Whether this server can read answers aloud with voices better than the browser's. */
   naturalVoices: z.boolean().default(false),
   /** The agent that is asked for the minutes now, after the end of the meeting. */

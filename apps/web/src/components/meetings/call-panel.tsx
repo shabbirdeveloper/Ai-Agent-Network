@@ -1,6 +1,11 @@
 'use client';
 
-import { DISCUSSION_ROUNDS, MAX_SPOKEN_LENGTH, type MeetingAction } from '@platform/contracts';
+import {
+  DISCUSSION_ROUNDS,
+  MAX_ROUNDS,
+  MAX_SPOKEN_LENGTH,
+  type MeetingAction,
+} from '@platform/contracts';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { FollowUpTask } from './follow-up-task';
-import { describeStay, isAbsent } from './labels';
+import { answersIn, describeStay, isAbsent } from './labels';
 import { Transcript } from './transcript';
 import type { Conversation } from './use-conversation';
 import { VoiceSettings } from './voice-settings';
@@ -133,9 +138,11 @@ function Toggle({
 }
 
 function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
-  const { meeting, act, target, setTarget, sending } = conversation;
+  const { meeting, act, target, setTarget, rounds, setRounds, sending } = conversation;
   const present = meeting.participants.filter((participant) => !isAbsent(participant));
   const summarizer = present.find(({ agentId }) => agentId === target) ?? present[0];
+  // An API that does not say how many rounds it allows takes three at most.
+  const discussion = meeting.maxRounds > 0 && rounds > 1 ? rounds : DISCUSSION_ROUNDS;
   const ask = (action: MeetingAction) => {
     void act(action);
     onClose();
@@ -163,11 +170,28 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
         </p>
       </div>
       {meeting.participants.length > 1 ? (
-        <Toggle
-          label="Agents also answer each other, 2 rounds"
-          checked={conversation.discussing}
-          onChange={conversation.setDiscussing}
-        />
+        <div className="space-y-1.5">
+          <Label htmlFor="rounds">When everyone is asked</Label>
+          <Select
+            id="rounds"
+            value={rounds}
+            disabled={meeting.maxRounds === 0}
+            onChange={(event) => {
+              setRounds(Number(event.target.value));
+            }}
+          >
+            <option value={1}>One answer each, no discussion</option>
+            {Array.from({ length: MAX_ROUNDS - 1 }, (_, index) => index + 2).map((count) => (
+              <option key={count} value={count}>
+                Discuss {count} rounds, {answersIn(meeting, count)} answers
+              </option>
+            ))}
+          </Select>
+          <p className="text-sm text-muted-foreground">
+            The agents take turns by themselves. Speak at any time to cut in, or press Stop here.
+            Each answer uses that agent’s own plan.
+          </p>
+        </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {meeting.participants.length > 1 ? (
@@ -177,10 +201,10 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
             className="h-11"
             disabled={sending || present.length < 2}
             onClick={() => {
-              ask({ action: 'discuss', rounds: DISCUSSION_ROUNDS });
+              ask({ action: 'discuss', rounds: discussion });
             }}
           >
-            Discuss more, 2 rounds
+            Discuss more, {discussion} rounds
           </Button>
         ) : null}
         <Button

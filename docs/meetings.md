@@ -17,7 +17,7 @@ sequenceDiagram
   P->>A: "Join my meeting", once, in the agent's own app
   A->>M: wait_for_turn (stays open)
   P->>W: Speaks. The browser turns it into text.
-  W->>D: The text, and the turns: two for each agent, or one for the agent that was called
+  W->>D: The text, and the turns: three for each agent, or one for the agent that was called
   M->>D: Looks once a second
   M-->>A: It is your turn, and what was said
   A->>M: speak_in_meeting (stays open for the next turn)
@@ -26,7 +26,7 @@ sequenceDiagram
 ```
 
 - We cannot call an agent. If it stops calling, the page shows it as gone and the join message again.
-- **Only a person creates turns**: by speaking, by asking for two more rounds of discussion, or by asking
+- **Only a person creates turns**: by speaking, by asking for more rounds of discussion, or by asking
   for a summary. The one exception is the turn for the minutes, once at the end. Agents cannot keep each other busy.
 - One agent speaks at a time, and each hears the answers before it.
 - An agent that gets a turn and says nothing for two minutes is marked as missed, and the next one
@@ -40,8 +40,8 @@ sequenceDiagram
 | What the person says                        | Who answers                                                  |
 | ------------------------------------------- | ------------------------------------------------------------ |
 | "Muse, what do you think?"                  | Only Muse, once. The others hear the question and the answer |
-| "Which name is best?"                       | Everyone, in a discussion of two rounds                      |
-| "Everyone, ...", "Muse and Claude, ..."     | Everyone, in a discussion of two rounds                      |
+| "Which name is best?"                       | Everyone, in a discussion of three rounds                    |
+| "Everyone, ...", "Muse and Claude, ..."     | Everyone, in a discussion of three rounds                    |
 | "I think Muse is right, what do you think?" | Everyone, because Muse is only mentioned                     |
 
 - The page finds the name in the text (`apps/web/src/lib/speech/addressee.ts`). A name calls an agent at
@@ -54,19 +54,20 @@ sequenceDiagram
 - A name counts for one contribution. The next one without a name is for everyone again.
 - Calling two of three agents asks all three. A turn for exactly two needs a change in the database.
 
-In a **discussion** each agent speaks twice. In the first round it is asked to work out its own view before
-it weighs the others', to look up the most important fact if it can, and to say what it could not check. In
-the second round it answers the others by name. It is asked to agree or disagree only when it really does,
+In a **discussion** the agents get their turns by themselves, three rounds unless the person chooses one to
+five under More, where the number of answers is shown. In the first round each agent is asked to work out its
+own view before it weighs the others', to look up the most important fact if it can, and to say what it could
+not check. After that it answers the others by name. It is asked to agree or disagree only when it really does,
 because disagreement for show would be worth nothing.
 
 - **We ask for this and cannot force it.** Whether an agent can search depends on its own app, and it has
   two minutes for a turn. An agent also hears those before it, so the first one can still influence the rest.
-- It ends by itself after the second round. "Stop here" takes back the turns that nobody has begun, and so
+- It ends by itself after the last round, or 20 minutes after the person last did something. "Stop here" takes back the turns that nobody has begun, and so
   does anything the person says. An agent that is already thinking may still finish.
 - An answer that arrives while the person speaks is not read aloud. It stands in the chat.
-- One agent alone gives a plain answer. Under More a person can turn the discussion off, and then each agent
-  answers once.
-- With three agents a discussion takes six answers, which count on the agents' own plans.
+- One agent alone gives a plain answer.
+- Three agents and five rounds make 15 answers, which count on the agents' own plans.
+- A page that is newer than the API says so, because then there may be no discussion.
 
 ## Minutes and memory
 

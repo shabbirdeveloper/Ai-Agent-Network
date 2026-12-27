@@ -66,3 +66,9 @@ export const JOIN_MESSAGE = [
   'Then do what each answer says under "next": speak with speak_in_meeting when it is your turn, or call wait_for_turn again.',
   'Keep going without asking me or writing to me in between, until the status is ended.',
 ].join('\n');
+
+/** How many answers a discussion takes. Those who have not come yet or have left get no turn. */
+export function answersIn({ participants }: Meeting, rounds: number): number {
+  const present = participants.filter((participant) => !isAbsent(participant)).length;
+  return (present || participants.length) * rounds;
+}

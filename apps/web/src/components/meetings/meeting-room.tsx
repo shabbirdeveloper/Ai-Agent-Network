@@ -113,6 +113,12 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
             withoutPermission={withoutPermission}
             self={canTalk ? { camera, listening: mic.listening } : null}
           />
+          {canTalk && meeting.maxRounds === 0 && meeting.participants.length > 1 ? (
+            <Notice>
+              The server is older than this page, so the agents cannot discuss as chosen here.
+              Deploy the API and MCP services to change that.
+            </Notice>
+          ) : null}
           {canTalk && natural?.failed ? (
             <Notice>
               Natural voices do not work right now or are used up for this month. The browser reads
