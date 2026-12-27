@@ -1,7 +1,7 @@
 # Deployment
 
-Nothing has been deployed. Automatic deploys are off in both `render.yaml` and `vercel.json`, so
-connecting the repository does not start one.
+The staging database was set up on 2026-12-27. Automatic deploys are off in both `render.yaml` and
+`vercel.json`, so a push does not start one. Creating the Blueprint or importing the project does.
 
 ## 1. Supabase
 
@@ -26,10 +26,9 @@ connecting the repository does not start one.
    and `\password <role>` in `psql`, which keeps the password out of the query log. Through the
    pooler the user name is `platform_api.<project-ref>`.
 
-Supabase users have reported trouble with custom roles on the shared pooler
-([one report](https://github.com/orgs/supabase/discussions/52542)). Both roles do work through
-Supavisor 2.10.6, the same pooler software, in a local Supabase stack (2026-12-25). The hosted pooler
-is not proven until the script passes there. If it fails, use a direct connection.
+Both roles log in through the hosted session pooler (checked 2026-12-27 on a free project in
+eu-west-1), although Supabase users have reported trouble with custom roles there
+([one report](https://github.com/orgs/supabase/discussions/52542)).
 
 ## 2. Render
 
@@ -65,11 +64,24 @@ account at Supabase, Render and Vercel. Prices were checked on 2026-12-25, so ch
 
 1. Create a **separate** Supabase project and follow section 1. Turn off sign-ups and create your own user.
 2. Render connects over IPv4, so on Supabase's free plan use the session pooler (port 5432), as in
-   section 1. If its login check fails, Supabase's paid IPv4 add-on gives a direct address.
-3. In Render, create a Blueprint and enter `render.staging.yaml` as its path. If the first call from Muse
-   times out, change `plan` of the MCP service to `0.5c-512mb`, or open `/health/ready` just before.
-4. In Vercel, set the values from section 3 with `APP_ENV=preview`. Turn off Deployment Protection for
-   this address, or Muse's sign-in cannot open the approval page for people without a Vercel login.
+   section 1.
+3. In Render, create a Blueprint from the branch that holds this code, with `render.staging.yaml` as
+   its path. Render asks for the values before the addresses exist, so enter the expected ones:
+   - `MCP_PUBLIC_URL`: `https://agent-platform-staging-mcp.onrender.com`, and the same host name in
+     `MCP_ALLOWED_HOSTS`. If Render assigns another address, correct both services and redeploy.
+   - `WEB_PUBLIC_URL`: the Vercel address you plan to use. Any https address lets the services start,
+     but agents cannot sign in until it is the real one.
+   - The database addresses and `DATABASE_CA_CERT`: from `.env.staging.local`, without the name and `=`.
+
+   If the first call from Muse times out, change `plan` of the MCP service to `0.5c-512mb`, or open
+   `/health/ready` just before.
+
+4. In Vercel, set the values from section 3 with `APP_ENV=preview`, for Production and Preview.
+   Importing deploys `main`. For another branch, change **Settings > Environments > Production >
+   Branch Tracking**, then use **Deployments > Create Deployment** with that branch. Use the
+   production address: Standard Protection leaves it public, while preview addresses ask for a Vercel
+   login, which would block Muse's sign-in. Then put the real address in `WEB_PUBLIC_URL` of both
+   Render services and redeploy them.
    Live updates use one open request per page, up to 300 seconds. The page falls back to a refresh
    every 15 seconds if the plan ends it earlier.
 5. Work through "Before going live", then follow
