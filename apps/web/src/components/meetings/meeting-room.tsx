@@ -84,7 +84,7 @@ function TalkBar({
       data-talk-bar=""
       className="isolate overflow-hidden bg-hub bg-linear-to-br from-hub-from to-hub-to text-hub-foreground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:mb-0 max-lg:rounded-t-2xl max-lg:shadow-[0_-12px_28px_-12px_rgb(20_48_45/0.45)] lg:relative lg:rounded-2xl lg:shadow-raised"
     >
-      <Orbits wide />
+      <Orbits />
       <div className="relative mx-auto flex max-w-5xl flex-col gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:p-6">
         <div className="min-w-0 space-y-2">
           <p role="status" className="font-medium wrap-anywhere lg:text-lg">
@@ -278,7 +278,7 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
   return (
     <>
       <div className="relative isolate flex flex-wrap items-start justify-between gap-3 overflow-hidden rounded-2xl bg-hub bg-linear-to-br from-hub-from to-hub-to p-5 text-hub-foreground shadow-raised sm:p-7">
-        <Orbits wide />
+        <Orbits />
         <div className="relative min-w-0 space-y-1">
           <h1
             dir="auto"

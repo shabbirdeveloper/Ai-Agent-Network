@@ -41,7 +41,7 @@ export function PageHero({ title, children, provider, connected = null }: PageHe
   const { appName, appLogo } = webEnvironment();
   return (
     <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-2xl bg-hub bg-linear-to-br from-hub-from to-hub-to p-5 text-hub-foreground shadow-raised sm:flex-row sm:items-center sm:gap-7 sm:p-7">
-      <Orbits wide />
+      <Orbits />
       <div aria-hidden="true" className="relative flex shrink-0 items-center">
         <BrandLogo
           appName={appName}
