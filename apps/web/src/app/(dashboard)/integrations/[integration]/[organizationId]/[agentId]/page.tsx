@@ -6,7 +6,6 @@ import type {
 } from '@platform/contracts';
 import { connectionProof } from '@platform/integration';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-history';
@@ -126,12 +125,8 @@ export default async function IntegrationAgentPage({
 
   return (
     <>
-      <p className="text-sm">
-        <Link href={listPath} className="font-medium text-primary underline">
-          All {guide.name} agents
-        </Link>
-      </p>
       <PageHero
+        back={{ href: listPath, label: `All ${guide.name} agents` }}
         title={link.agentName}
         provider={guide.provider}
         connected={view.variant === 'live'}

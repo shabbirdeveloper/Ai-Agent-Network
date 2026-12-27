@@ -53,7 +53,7 @@ export function DashboardShell({ appName, appLogo, session, children }: Dashboar
         tabIndex={-1}
         className="min-w-0 overflow-x-clip px-4 py-6 outline-none md:px-10 md:py-10"
       >
-        <div className="mx-auto max-w-5xl space-y-6 has-[[data-stage]]:max-w-7xl">
+        <div className="mx-auto max-w-5xl space-y-6 has-[[data-stage=wide]]:max-w-7xl">
           {session.state === 'preview' ? (
             <Alert role="note">
               <AlertTitle>Sign-in is not set up</AlertTitle>

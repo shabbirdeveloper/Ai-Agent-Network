@@ -6,7 +6,6 @@ import {
   type MuseOAuthDetails,
 } from '@platform/muse';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-history';
@@ -114,12 +113,12 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
 
   return (
     <>
-      <p className="text-sm">
-        <Link href="/integrations/muse" className="font-medium text-primary underline">
-          All Muse agents
-        </Link>
-      </p>
-      <PageHero title={link.agentName} provider={MUSE_PROVIDER} connected={view.variant === 'live'}>
+      <PageHero
+        back={{ href: '/integrations/muse', label: 'All Muse agents' }}
+        title={link.agentName}
+        provider={MUSE_PROVIDER}
+        connected={view.variant === 'live'}
+      >
         Muse AI, {link.organizationName}
       </PageHero>
       <LiveUpdates {...agent} />

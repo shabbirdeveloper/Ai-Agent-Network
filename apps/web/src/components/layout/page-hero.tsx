@@ -1,15 +1,16 @@
 import type { AgentProvider } from '@platform/contracts';
+import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 import { ProviderLogo } from '@/components/agents/provider-logo';
 import { webEnvironment } from '@/lib/env';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from './brand-logo';
-import { Orbits } from './orbits';
+import { Stage } from './stage';
 
-const TILE = 'size-14 rounded-2xl sm:size-16';
+const TILE = 'size-16 rounded-2xl sm:size-20 sm:rounded-3xl';
 
 /** Whole only when a connection is verified. The page says the same in words below. */
-function Link({ connected }: { connected: boolean | null }) {
+function ConnectionLink({ connected }: { connected: boolean | null }) {
   if (connected === null) return <span className="w-3" />;
   const line = cn('h-0.75 w-3 sm:w-5', connected ? 'bg-hub-orbit' : 'bg-line-open-bright');
   return (
@@ -30,39 +31,50 @@ function Link({ connected }: { connected: boolean | null }) {
 interface PageHeroProps {
   title: string;
   children: ReactNode;
+  /** The list that this page belongs to. */
+  back?: { href: string; label: string };
   /** Shows this provider's mark, joined to our logo by a line. */
   provider?: AgentProvider;
   /** Whether a connection is verified. Null when that is not known, so no line is drawn. */
   connected?: boolean | null;
 }
 
-/** The dark band at the top of a page: our logo, and the provider that the page is about. */
-export function PageHero({ title, children, provider, connected = null }: PageHeroProps) {
+/** The dark top of a page. A page about one provider shows our logo joined to its mark. */
+export function PageHero({ title, children, back, provider, connected = null }: PageHeroProps) {
   const { appName, appLogo } = webEnvironment();
   return (
-    <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-2xl bg-hub bg-linear-to-br from-hub-from to-hub-to p-5 text-hub-foreground shadow-raised sm:flex-row sm:items-center sm:gap-7 sm:p-7">
-      <Orbits />
-      <div aria-hidden="true" className="relative flex shrink-0 items-center">
-        <BrandLogo
-          appName={appName}
-          appLogo={appLogo}
-          className={cn(TILE, 'border border-hub-orbit/30 p-2 text-2xl')}
-        />
+    <Stage>
+      {back ? (
+        <p className="mb-6 text-sm">
+          <NextLink
+            href={back.href}
+            className="inline-flex min-h-9 items-center rounded-sm font-medium text-hub-muted underline underline-offset-4 hover:text-hub-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            {back.label}
+          </NextLink>
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
         {provider ? (
-          <>
-            <Link connected={connected} />
-            <span className={cn(TILE, 'grid place-items-center bg-card')}>
-              <ProviderLogo provider={provider} className="size-8 sm:size-9" />
+          <div aria-hidden="true" className="flex shrink-0 items-center">
+            <BrandLogo
+              appName={appName}
+              appLogo={appLogo}
+              className={cn(TILE, 'border border-hub-orbit/30 p-2.5 text-3xl')}
+            />
+            <ConnectionLink connected={connected} />
+            <span className={cn(TILE, 'grid place-items-center bg-card shadow-lifted')}>
+              <ProviderLogo provider={provider} className="size-9 sm:size-11" />
             </span>
-          </>
+          </div>
         ) : null}
+        <div className="min-w-0 space-y-3">
+          <h1 className="text-4xl leading-none font-bold tracking-tight wrap-anywhere md:text-5xl">
+            {title}
+          </h1>
+          <div className="max-w-prose wrap-anywhere text-hub-muted">{children}</div>
+        </div>
       </div>
-      <div className="relative min-w-0 space-y-1.5">
-        <h1 className="text-3xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-4xl">
-          {title}
-        </h1>
-        <div className="max-w-prose wrap-anywhere text-hub-muted">{children}</div>
-      </div>
-    </div>
+    </Stage>
   );
 }
