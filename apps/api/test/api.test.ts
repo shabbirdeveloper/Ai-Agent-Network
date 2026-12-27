@@ -7,13 +7,17 @@ import { createLogger } from '@platform/http';
 import { createClientResolver, registerClient } from '@platform/oauth';
 import { createUserTokenVerifier, parseAgentCredential } from '@platform/security';
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type CryptoKey } from 'jose';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApiApp, type ApiDependencies } from '../src/app.js';
 import { readApiEnvironment } from '../src/env.js';
+import { createGoogleSynthesizer, type Synthesizer } from '../src/natural-voice.js';
 
 const SUPABASE_URL = 'https://project.supabase.co';
 const ALICE = '00000000-0000-4000-8000-00000000000a';
 const BOB = '00000000-0000-4000-8000-00000000000b';
+
+const MONTHLY_CHARACTERS = 60;
+const synthesize = vi.fn<Synthesizer>(() => Promise.resolve(Buffer.from('sound')));
 
 const servers: Server[] = [];
 let testDatabase: TestDatabase;
@@ -98,6 +102,7 @@ beforeAll(async () => {
   [alice, bob] = await Promise.all([tokenFor(ALICE), tokenFor(BOB)]);
   base = await listen({
     database: testDatabase.asService('platform_api'),
+    naturalVoice: { synthesize, monthlyCharacters: MONTHLY_CHARACTERS },
     verifyUserToken: createUserTokenVerifier(SUPABASE_URL, createLocalJWKSet({ keys: [jwk] })),
   });
 }, 60_000);
@@ -136,6 +141,7 @@ describe('authentication', () => {
     ['GET', '/v1/agent-links'],
     ['GET', '/v1/meetings/last-minutes'],
     ['GET', '/v1/meetings/memory?provider=meta_muse'],
+    ['POST', `/v1/organizations/${ALICE}/meetings/${ALICE}/speech`],
     ['GET', '/v1/approval-requests'],
     ['GET', `/v1/organizations/${ALICE}/agents/${ALICE}/activity`],
     ['GET', `/v1/organizations/${ALICE}/agents/${ALICE}/security-events`],
@@ -431,6 +437,121 @@ describe('agent links', () => {
   });
 });
 
+describe('natural voices', () => {
+  let meeting: string;
+  let agentId: string;
+  let say: (body: string, age?: string) => Promise<string>;
+  const speak = (token: string, entryId: string, part = 0, voice = 'Kore') =>
+    fetch(`${base}${meeting}/speech`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ entryId, part, voice }),
+    });
+
+  beforeAll(async () => {
+    const { body } = await call(alice, 'POST', '/v1/organizations', { name: 'V', slug: 'voices' });
+    const organization = `/v1/organizations/${body.organization.id}`;
+    const added = await call(alice, 'POST', `${organization}/agents`, {
+      provider: 'meta_muse',
+      displayName: 'Speaks',
+    });
+    agentId = added.body.agent.id;
+    const created = await call(alice, 'POST', `${organization}/meetings`, {
+      topic: 'Voices',
+      language: 'ur-PK',
+      agentIds: [agentId],
+    });
+    const { id } = created.body as unknown as { id: string };
+    meeting = `${organization}/meetings/${id}`;
+    say = async (text, age = '0 minutes') => {
+      const { rows } = await testDatabase.admin.query<{ id: string }>(
+        `insert into public.meeting_entries
+           (organization_id, meeting_id, from_agent, agent_id, body, created_at)
+         values ($1, $2, true, $3, $4, now() - $5::interval) returning id`,
+        [body.organization.id, id, agentId, text, age],
+      );
+      return rows[0]?.id ?? '';
+    };
+  });
+
+  it('read one sentence of an answer, and the page knows that they exist', async () => {
+    const entry = await say('Pehla. Doosra?');
+    const response = await speak(alice, entry, 1, 'Puck');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('audio/mpeg');
+    expect(await response.text()).toBe('sound');
+    expect(synthesize).toHaveBeenLastCalledWith({
+      text: 'Doosra?',
+      language: 'ur-PK',
+      voice: 'Puck',
+    });
+    expect((await call(alice, 'GET', meeting)).body).toMatchObject({ naturalVoices: true });
+  });
+
+  it('are not for outsiders, viewers, old answers or words that nobody said', async () => {
+    synthesize.mockClear();
+    const entry = await say('Mine.');
+    expect((await speak(bob, entry)).status).toBe(404);
+    await testDatabase.admin.query(
+      `insert into public.organization_members (organization_id, user_id, role)
+       values ($1, $2, 'viewer')`,
+      [meeting.split('/')[3], BOB],
+    );
+    expect((await speak(bob, entry)).status).toBe(404);
+    expect((await speak(alice, entry, 1)).status).toBe(404);
+    expect((await speak(alice, ALICE)).status).toBe(404);
+    expect((await speak(alice, await say('Old.', '16 minutes'))).status).toBe(404);
+    expect((await speak(alice, entry, 0, 'Nobody')).status).toBe(400);
+    expect(synthesize).not.toHaveBeenCalled();
+  });
+
+  it('stop before the monthly limit and before endless repeats, and hide why a call failed', async () => {
+    synthesize.mockClear();
+    const entry = await say('Again.');
+    synthesize.mockRejectedValueOnce(new Error('details of the service'));
+    const failed = await speak(alice, entry);
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).not.toContain('details');
+    const repeated = [];
+    for (let i = 0; i < 3; i += 1) repeated.push((await speak(alice, entry)).status);
+    expect(repeated).toEqual([200, 200, 429]);
+    // 25 of 60 characters are used: 7 before, and three times 6 here.
+    expect((await speak(alice, await say('x'.repeat(36)))).status).toBe(429);
+    const last = await say('x'.repeat(35));
+    const both = await Promise.all([speak(alice, last), speak(alice, last)]);
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 429]);
+    const used = await testDatabase.admin.query(
+      'select characters::integer from private.voice_usage',
+    );
+    expect(used.rows).toEqual([{ characters: MONTHLY_CHARACTERS }]);
+  });
+
+  it('ask Google with the key in a header only, and name its reason without the key', async () => {
+    const request = vi.fn<typeof fetch>(() =>
+      Promise.resolve(Response.json({ audioContent: Buffer.from('mp3').toString('base64') })),
+    );
+    const read = createGoogleSynthesizer('secret-key', request);
+    const words = { text: 'سلام', language: 'ur-PK', voice: 'Kore' } as const;
+    expect((await read(words)).toString()).toBe('mp3');
+    const [address, init] = request.mock.calls[0] ?? [];
+    expect(address).toBe('https://texttospeech.googleapis.com/v1/text:synthesize');
+    expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'secret-key' });
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      input: { text: 'سلام' },
+      voice: { languageCode: 'ur-IN', name: 'ur-IN-Chirp3-HD-Kore' },
+    });
+    request.mockResolvedValueOnce(
+      Response.json(
+        { error: { status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } },
+        { status: 400 },
+      ),
+    );
+    await expect(read(words)).rejects.toThrow(
+      "Google's voice service answered 400 API_KEY_INVALID",
+    );
+  });
+});
+
 it('limits request rate', async () => {
   const limited = await listen({ requestsPerMinute: 2 });
   const statuses = [];
@@ -443,6 +564,7 @@ it('limits request rate', async () => {
 describe('environment', () => {
   it('starts without Supabase only in development', () => {
     expect(readApiEnvironment({ APP_ENV: 'development' }).API_DATABASE_URL).toBeUndefined();
+    expect(readApiEnvironment({ APP_ENV: 'development' }).VOICE_MONTHLY_CHARACTERS).toBe(900_000);
     expect(() => readApiEnvironment({})).toThrow(/SUPABASE_URL: required in production/);
     expect(() => readApiEnvironment({ APP_ENV: 'preview' })).toThrow(/API_DATABASE_URL/);
   });

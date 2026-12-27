@@ -208,6 +208,13 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
           checked={conversation.readAloud}
           onChange={conversation.setReadAloud}
         />
+        {conversation.natural ? (
+          <Toggle
+            label="Natural voices"
+            checked={conversation.natural.on}
+            onChange={conversation.natural.turn}
+          />
+        ) : null}
       </div>
     </>
   );
@@ -215,19 +222,12 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
 
 /** What is needed now and then: who answers, voices, a task, and what is known about each agent. */
 export function MorePanel({ conversation, canTalk, onClose }: RoomPanelProps) {
-  const { meeting, voices } = conversation;
+  const { meeting, natural } = conversation;
   return (
     <Panel title="More" onClose={onClose}>
       <div className="flex-1 space-y-5 overflow-y-auto p-4">
         {canTalk ? <HowItRuns conversation={conversation} onClose={onClose} /> : null}
-        {canTalk && voices.length > 0 ? (
-          <VoiceSettings
-            participants={meeting.participants}
-            voices={voices}
-            voiceOf={conversation.voiceOf}
-            onChange={conversation.chooseVoice}
-          />
-        ) : null}
+        {canTalk ? <VoiceSettings conversation={conversation} /> : null}
         <div className="space-y-2 text-sm">
           <h3 className="font-semibold">How the agents did</h3>
           <ul className="space-y-2">
@@ -252,6 +252,12 @@ export function MorePanel({ conversation, canTalk, onClose }: RoomPanelProps) {
             into text. We receive and keep only the text. A running meeting uses your agents’ own
             plans.
           </p>
+          {natural ? (
+            <p>
+              Natural voices are computer voices from Google, not the agents’ own. Google receives
+              what the agents say in order to read it aloud.
+            </p>
+          ) : null}
         </div>
       </div>
     </Panel>

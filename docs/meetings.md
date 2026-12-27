@@ -2,7 +2,8 @@
 
 You speak or type, your own agents discuss it or the one that you call by name answers, and the browser
 reads the answers aloud.
-No paid AI or speech service is involved: the agents think in their own apps, on their own plans.
+No paid AI service is involved: the agents think in their own apps, on their own plans. Only the natural
+voices are a paid service, with a free amount per month. They are off until somebody sets a key.
 
 ## How it works
 
@@ -106,6 +107,33 @@ and says so when there is none for the chosen language.
 - Whether Urdu can be read aloud depends on the browser and the computer. Hindi voices are more common
   and sound close, so the page offers "Hindi script" as a language.
 - Without speech, typing works the same.
+
+### Natural voices
+
+Without a key each agent gets a voice of the browser, and those sound flat. With one, answers are read by
+[Google Cloud's Chirp 3 HD voices](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd), which speak
+Urdu, Hindi and English, also on phones that have no Urdu voice.
+
+- **They are Google's computer voices**, not the voices of the Muse, Claude or ChatGPT app. Those cannot be
+  used by others. The page says so. Each agent gets its own voice, and a person can choose another under More.
+- The page asks for one sentence at a time and loads the next while one is heard. It sends only which entry
+  and which sentence. The API looks up the words, so nobody can have other text read at our cost.
+- **Cost:** Google gives [1,000,000 characters a month free](https://cloud.google.com/text-to-speech/pricing),
+  then takes $30 per million (checked on 2026-12-27). Ten minutes of speech are about 9,000 characters, which
+  is an estimate. The API stops at 900,000 (`VOICE_MONTHLY_CHARACTERS`). It counts before it sends, in the
+  database, for all organizations together. It cannot see what else the same Google account uses.
+- Only people who may speak in the meeting can ask, only for answers of the last 15 minutes, and three times
+  at most for each sentence.
+- When Google fails or the limit is reached, the browser's voice reads on and the page says so.
+- Google receives what the agents say. Your own voice is not sent there.
+- Tested with a stand-in for Google. **Not proven:** a real key, how the Urdu sounds, and the delay.
+
+To turn them on, after the migration `20261231000100_meeting_voices.sql`:
+
+1. In Google Cloud create a project with billing and enable the **Cloud Text-to-Speech API**.
+2. Under **APIs & Services > Credentials** create an API key and restrict it to that one API.
+3. Set it as `GOOGLE_TTS_API_KEY` of the API service, only there, and redeploy that service.
+4. Set a budget alert in Google Cloud Billing. It sends an email and does not stop anything.
 
 ## Camera
 

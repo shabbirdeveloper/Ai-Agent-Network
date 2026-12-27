@@ -19,14 +19,15 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the API as the signed-in person and validates the answer. */
-export async function callApi<T extends z.ZodType>(
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+/** Calls the API as the signed-in person. Throws unless it succeeded. */
+async function send(
   accessToken: string,
-  schema: T,
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: Method,
   path: string,
   body?: unknown,
-): Promise<z.output<T>> {
+): Promise<Response> {
   const response = await fetch(`${webEnvironment().apiUrl}/v1${path}`, {
     method,
     headers: {
@@ -37,17 +38,30 @@ export async function callApi<T extends z.ZodType>(
     cache: 'no-store',
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  const text = await response.text();
-  if (!response.ok) {
-    let parsed;
-    try {
-      parsed = errorBody.safeParse(JSON.parse(text));
-    } catch {
-      // Not JSON, so not an answer from the API itself.
-    }
-    if (parsed?.success) throw new ApiError(response.status, parsed.data.error.message);
-    throw new Error(`API answered ${response.status}`);
+  if (response.ok) return response;
+  let parsed;
+  try {
+    parsed = errorBody.safeParse(JSON.parse(await response.text()));
+  } catch {
+    // Not JSON, so not an answer from the API itself.
   }
+  if (parsed?.success) throw new ApiError(response.status, parsed.data.error.message);
+  throw new Error(`API answered ${response.status}`);
+}
+
+/** The answer of the API as bytes, for sound. */
+export const callApiForBytes = async (...request: Parameters<typeof send>): Promise<ArrayBuffer> =>
+  (await send(...request)).arrayBuffer();
+
+/** Calls the API as the signed-in person and validates the answer. */
+export async function callApi<T extends z.ZodType>(
+  accessToken: string,
+  schema: T,
+  method: Method,
+  path: string,
+  body?: unknown,
+): Promise<z.output<T>> {
+  const text = await (await send(accessToken, method, path, body)).text();
   return schema.parse(text ? JSON.parse(text) : undefined);
 }
 

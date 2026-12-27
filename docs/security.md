@@ -54,6 +54,7 @@ an append-only audit log.
 | Agents that keep each other talking       | In a meeting only a person's action creates turns, at most three for each agent, and 500 in all, plus one round at the end for the minutes. It ends 20 minutes after the person's last action. | `meetings.test.ts`                    |
 | An agent shown as present when it is not  | Presence lasts 8 seconds and is renewed only by an open call. After 45 seconds without one the agent counts as gone.                                                                           | `meetings.test.ts`                    |
 | Memory reaching the wrong agent           | An agent gets back only meetings of its own organization that it really joined. People see memory only as members.                                                                             | `meetings.test.ts`                    |
+| Running up the bill for natural voices    | Members only, only sentences an agent said in the last 15 minutes, three times each, and a monthly limit counted in the database before anything is sent. The key is only in the API.          | `api.test.ts`                         |
 | Text that tries to instruct another agent | It cannot be prevented here. The reading agent is told that the text is untrusted, and its permissions limit the harm.                                                                         | Design                                |
 
 ## What was tested, and against what

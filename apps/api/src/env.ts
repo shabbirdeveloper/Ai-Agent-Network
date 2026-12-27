@@ -10,6 +10,9 @@ import {
 } from '@platform/config';
 import { z } from 'zod';
 
+/** Google gives one million characters a month free for these voices. This keeps a distance. */
+const FREE_CHARACTERS = 900_000;
+
 const schema = z
   .object({
     APP_ENV: appEnvironmentSchema,
@@ -21,6 +24,12 @@ const schema = z
     SUPABASE_URL: serviceOrigin.optional(),
     API_DATABASE_URL: postgresUrlForRole('platform_api').optional(),
     DATABASE_CA_CERT: pemCertificate.optional(),
+    GOOGLE_TTS_API_KEY: z
+      .string()
+      .trim()
+      .regex(/^[\w.-]{20,200}$/, { error: 'must be a Google Cloud API key' })
+      .optional(),
+    VOICE_MONTHLY_CHARACTERS: z.coerce.number().int().min(0).default(FREE_CHARACTERS),
   })
   .superRefine((env, context) => {
     if (env.APP_ENV === 'development') return;

@@ -5,6 +5,7 @@ import {
   meetingMemorySchema,
   meetingSchema,
   minutesOfMeetingSchema,
+  speechRequestSchema,
 } from '@platform/contracts';
 import {
   actInMeeting,
@@ -14,10 +15,12 @@ import {
   listMeetings,
   readLastMinutes,
   readMeeting,
+  takeSpokenPart,
 } from '@platform/database';
 import { HttpError } from '@platform/http';
 import { Router } from 'express';
 import { z } from 'zod';
+import type { NaturalVoiceService } from '../app.js';
 import type { UserRoute } from '../user-route.js';
 
 const organizationParams = z.object({ organizationId: z.uuid() });
@@ -29,7 +32,10 @@ const PATH = '/organizations/:organizationId/meetings';
 const missing = () => new HttpError(404, 'not_found', 'That meeting does not exist.');
 
 /** Live meetings between people and their agents. */
-export function meetingRoutes(userRoute: UserRoute): Router {
+export function meetingRoutes(
+  userRoute: UserRoute,
+  naturalVoice: NaturalVoiceService | null,
+): Router {
   const router = Router();
 
   router.get(
@@ -69,7 +75,9 @@ export function meetingRoutes(userRoute: UserRoute): Router {
       const { after } = readQuery.parse(req.query);
       const meeting = await readMeeting(tx, organizationId, meetingId, after);
       if (!meeting) throw missing();
-      return { body: meetingSchema.parse(meeting) };
+      return {
+        body: { ...meetingSchema.parse(meeting), naturalVoices: naturalVoice !== null },
+      };
     }),
   );
 
@@ -84,6 +92,47 @@ export function meetingRoutes(userRoute: UserRoute): Router {
       }
       return { body: { asked } };
     }),
+  );
+
+  router.post(
+    `${PATH}/:meetingId/speech`,
+    userRoute.finished(
+      async ({ req, tx }) => {
+        const { organizationId, meetingId } = meetingParams.parse(req.params);
+        const wanted = speechRequestSchema.parse(req.body);
+        if (!naturalVoice) {
+          throw new HttpError(404, 'no_natural_voices', 'This server has no natural voices.');
+        }
+        const { monthlyCharacters, synthesize } = naturalVoice;
+        const part = await takeSpokenPart(tx, organizationId, meetingId, wanted, monthlyCharacters);
+        return { part, voice: wanted.voice, synthesize };
+      },
+      async ({ part, voice, synthesize }, req, res) => {
+        switch (part.status) {
+          case 'missing':
+            throw new HttpError(404, 'nothing_to_read', 'There is nothing to read aloud.');
+          case 'repeated':
+            throw new HttpError(429, 'read_too_often', 'This was read aloud often enough.');
+          case 'used_up':
+            throw new HttpError(
+              429,
+              'voices_used_up',
+              'The natural voices are used up for this month.',
+            );
+          case 'counted': {
+            const { text, language } = part;
+            let sound: Buffer;
+            try {
+              sound = await synthesize({ text, language, voice });
+            } catch (error) {
+              req.log.error({ err: error }, 'the voice service failed');
+              throw new HttpError(502, 'voice_failed', 'The voice service did not answer.');
+            }
+            res.set('Cache-Control', 'no-store').type('audio/mpeg').send(sound);
+          }
+        }
+      },
+    ),
   );
 
   router.post(
