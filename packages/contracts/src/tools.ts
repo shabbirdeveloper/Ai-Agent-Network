@@ -18,6 +18,8 @@ export const AGENT_TOOLS = {
   submit_result: 'results:submit',
   get_context: 'context:read',
   request_approval: 'approvals:request',
+  wait_for_turn: 'meetings:join',
+  speak_in_meeting: 'meetings:join',
 } as const satisfies Record<string, AgentScope>;
 
 export type AgentToolName = keyof typeof AGENT_TOOLS;

@@ -38,12 +38,17 @@ if (authenticators.length === 0) {
   logger.warn('no agent credentials are configured, so /mcp will refuse every request');
 }
 
+const toolRunner = createToolRunner({
+  database,
+  resource: mcpResource(env.MCP_PUBLIC_URL),
+  logger,
+});
 const { app, close } = createMcpApp({
   logger,
   allowedHosts: env.MCP_ALLOWED_HOSTS,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   authenticators,
-  toolRunner: createToolRunner({ database, resource: mcpResource(env.MCP_PUBLIC_URL), logger }),
+  toolRunner,
   recordStep:
     database &&
     ((proof, reached) =>
@@ -62,6 +67,9 @@ startServer({
   host: env.HOST,
   port: env.PORT,
   logger,
+  onStopping: () => {
+    toolRunner.stopWaiting();
+  },
   onShutdown: async () => {
     await close();
     await database?.close();

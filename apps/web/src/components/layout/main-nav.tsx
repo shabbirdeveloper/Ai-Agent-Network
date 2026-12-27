@@ -1,12 +1,13 @@
 'use client';
 
-import { Activity, Cable, PlugZap, Unplug } from 'lucide-react';
+import { Activity, Cable, Mic, PlugZap, Unplug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const ITEMS = [
   { href: '/agents', label: 'Agents', icon: Unplug },
+  { href: '/meetings', label: 'Meetings', icon: Mic },
   { href: '/connections', label: 'Connections', icon: Cable },
   { href: '/integrations/muse', label: 'Muse AI', icon: PlugZap },
   { href: '/integrations/claude', label: 'Claude', icon: PlugZap },

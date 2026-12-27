@@ -39,6 +39,7 @@ test('shows the MCP endpoint, labels the example and invents no agents', async (
 for (const path of [
   '/agents',
   '/connections',
+  '/meetings',
   '/integrations/muse',
   '/integrations/claude',
   '/integrations/chatgpt',

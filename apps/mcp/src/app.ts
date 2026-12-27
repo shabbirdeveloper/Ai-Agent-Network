@@ -58,7 +58,8 @@ export function createMcpApp({
 }: McpAppOptions): McpApp {
   // Stateless: a fresh server per request, so instances can be added or replaced freely.
   const handler = createMcpHandler(
-    ({ authInfo }) => buildMcpServer(authInfo, toolCaller(authInfo), toolRunner),
+    ({ authInfo, requestInfo }) =>
+      buildMcpServer(authInfo, toolCaller(authInfo), toolRunner, requestInfo?.signal),
     {
       onerror: (error) => {
         logger.warn({ err: error }, 'MCP request failed');

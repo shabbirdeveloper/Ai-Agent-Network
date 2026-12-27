@@ -20,6 +20,10 @@ erDiagram
   agents ||--o| agent_status_reports : "says about itself"
   agents ||--o{ tool_invocations : makes
   agents ||--o{ security_events : "is subject of"
+  organizations ||--o{ meetings : holds
+  meetings ||--o{ meeting_participants : invites
+  meetings ||--o{ meeting_turns : gives
+  meetings ||--o{ meeting_entries : records
 ```
 
 | Table                        | Purpose                                                                                               | Signed-in people can                                    |
@@ -40,6 +44,10 @@ erDiagram
 | `tool_invocations`           | One row per tool call: tool, outcome, duration. No arguments or results.                              | Admins read                                             |
 | `security_events`            | Refused attempts, counted per agent, kind and hour                                                    | Admins read                                             |
 | `connection_steps`           | How far each credential got: session opened, tools listed. What the client calls itself is untrusted. | Admins read                                             |
+| `meetings`                   | Topic, language, when a person last took part, when it ended                                          | Read                                                    |
+| `meeting_participants`       | The invited agents and until when each is listening                                                   | Read                                                    |
+| `meeting_turns`              | Who may speak, why, and whether it answered                                                           | Read                                                    |
+| `meeting_entries`            | What was said, as untrusted text. Audio is never stored.                                              | Read                                                    |
 | `audit_logs`                 | Append-only history, written by triggers. Column names only, never values.                            | Admins read                                             |
 
 ## Rules the database enforces
@@ -53,6 +61,7 @@ erDiagram
 - Disabling an agent revokes its credentials and grants, and closes its connection.
 - OAuth codes last 2 minutes, access tokens 1 hour, refresh tokens 30 days, and a grant 90 days.
 - Two agents can exchange 20 messages and tasks an hour. An agent can send people 30 messages an hour.
+- An agent speaks in a meeting only in a turn that a person's action created, once per turn.
 - An agent can make 60 tool calls a minute. The count is shared by all server instances.
 - A repeated write with the same `idempotencyKey` returns the first answer. The same key with other
   content is refused.
@@ -75,6 +84,8 @@ This schema is not exposed through Supabase's Data API and must stay that way.
 | `decide_approval_request`                                                                      | `authenticated` (checks for admin)      |
 | `agent_link_facts`                                                                             | `authenticated` (own organizations)     |
 | `authenticate_agent`                                                                           | `agent_gateway`                         |
+| `poll_meeting`                                                                                 | `agent_gateway` (checks the credential) |
+| `create_meeting`, `speak_as_person`, `end_meeting`, `read_meeting`, `list_meetings`            | `authenticated` (checks membership)     |
 
 ## Realtime
 

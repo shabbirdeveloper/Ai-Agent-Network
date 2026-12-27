@@ -14,6 +14,7 @@ import { agentRoutes } from './routes/agents.js';
 import { connectionRoutes } from './routes/connections.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { linkRoutes } from './routes/links.js';
+import { meetingRoutes } from './routes/meetings.js';
 import { museRoutes } from './routes/muse.js';
 import { organizationRoutes } from './routes/organizations.js';
 import { createUserRoute, type UserRouteDependencies } from './user-route.js';
@@ -70,6 +71,7 @@ export function createApiApp({
     connectionRoutes(userRoute, authorizationServer),
     linkRoutes(userRoute),
     agentRoutes(userRoute),
+    meetingRoutes(userRoute),
     museRoutes(userRoute, { mcpOrigin: authorizationServer.issuer }),
   );
   app.use(notFound, errorHandler(mapDatabaseError));

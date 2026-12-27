@@ -65,6 +65,8 @@ Signing in and `ping` are the minimum. The owner ticks everything else, and noth
 | `get_tasks`          | Read tasks it created or was given       |
 | `update_task_status` | Change the status of its tasks           |
 | `submit_result`      | Submit results for its tasks             |
+| `wait_for_turn`      | Join meetings                            |
+| `speak_in_meeting`   | Join meetings                            |
 
 An access token from the Muse page can hold only these. The OAuth approval page also lists the other
 permissions of the platform, because any client can use it. Leave those empty.

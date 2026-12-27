@@ -21,7 +21,8 @@ in `apps/web/vercel.json`. Creating the Blueprint or importing the project also 
 
    It applies the migrations, gives `platform_api` and `agent_gateway` a login with a random password,
    and checks both logins through the pooler. The addresses for Render go to `.env.staging.local`,
-   which git ignores. Running it again replaces both passwords.
+   which git ignores. Running it again replaces both passwords. **When only new migrations have to be
+   added, put `--migrations-only` at the end**: it changes no password, so Render keeps working.
 
    To do it by hand, use `npx supabase@3.8.0 link` and `db push`, then `alter role <role> login;`
    and `\password <role>` in `psql`, which keeps the password out of the query log. Through the
@@ -104,5 +105,7 @@ To remove it all, delete the Blueprint's services, the Vercel project and the Su
 
 - **Agent token:** revoke it and issue a new one. Revocation applies to the next request.
 - **Database password:** set a new one with `\password`, update Render, and redeploy.
+- **New migrations:** apply them first (`--migrations-only`, section 1), then deploy the API and MCP
+  services, then the dashboard. Both services must be redeployed when permissions or tools change.
 - **Code:** redeploy the previous release. Migrations only move forward, so write a new migration to
   undo one.

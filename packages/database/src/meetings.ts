@@ -1,0 +1,104 @@
+import type { CreateMeetingInput, MeetingAction, MeetingSummary } from '@platform/contracts';
+import type { Database, Queryable } from './database.js';
+import { ToolRefusal, type CallerProof } from './tool-calls.js';
+
+export async function createMeeting(
+  tx: Queryable,
+  organizationId: string,
+  { topic, language, agentIds }: CreateMeetingInput,
+): Promise<string> {
+  const { rows } = await tx.query<{ id: string }>(
+    'select private.create_meeting($1, $2, $3, $4) as id',
+    [organizationId, topic, language, agentIds],
+  );
+  const [row] = rows;
+  if (!row) throw new Error('create_meeting returned nothing');
+  return row.id;
+}
+
+/** Newest first, from all organizations of the caller. */
+export async function listMeetings(tx: Queryable): Promise<MeetingSummary[]> {
+  const { rows } = await tx.query<{
+    id: string;
+    organization_id: string;
+    topic: string;
+    live: boolean;
+    created_at: Date;
+    agent_names: string[];
+  }>('select * from private.list_meetings()');
+  return rows.map((row) => ({
+    id: row.id,
+    organizationId: row.organization_id,
+    topic: row.topic,
+    live: row.live,
+    createdAt: row.created_at.toISOString(),
+    agentNames: row.agent_names,
+  }));
+}
+
+/** The raw state of a meeting. Null when the caller cannot see it. */
+export async function readMeeting(
+  tx: Queryable,
+  organizationId: string,
+  meetingId: string,
+  afterSequence: number,
+): Promise<unknown> {
+  const { rows } = await tx.query<{ meeting: unknown }>(
+    'select private.read_meeting($1, $2, $3) as meeting',
+    [organizationId, meetingId, afterSequence],
+  );
+  return rows[0]?.meeting ?? null;
+}
+
+/** Returns how many agents got a turn, or null when the meeting is over or does not exist. */
+export async function actInMeeting(
+  tx: Queryable,
+  organizationId: string,
+  meetingId: string,
+  input: MeetingAction,
+): Promise<number | null> {
+  const [spoken, kind, agentId, rounds] =
+    input.action === 'say'
+      ? [input.text, 'answer', input.agentId, 1]
+      : input.action === 'discuss'
+        ? [null, 'discuss', null, input.rounds]
+        : [null, 'summary', input.agentId, 1];
+  const { rows } = await tx.query<{ asked: number | null }>(
+    'select private.speak_as_person($1, $2, $3, $4, $5, $6) as asked',
+    [organizationId, meetingId, spoken, kind, agentId, rounds],
+  );
+  return rows[0]?.asked ?? null;
+}
+
+export async function endMeeting(
+  tx: Queryable,
+  organizationId: string,
+  meetingId: string,
+): Promise<boolean> {
+  const { rows } = await tx.query<{ ended: boolean }>(
+    'select private.end_meeting($1, $2) as ended',
+    [organizationId, meetingId],
+  );
+  return rows[0]?.ended ?? false;
+}
+
+/**
+ * Where a waiting agent stands in a meeting. Checks its access again. Requires the agent_gateway
+ * role.
+ */
+export async function pollMeeting(
+  database: Database,
+  { keyId, secretHash }: CallerProof,
+  resource: string,
+  meetingId: string,
+): Promise<unknown> {
+  const state = await database.transaction(async (tx) => {
+    const { rows } = await tx.query<{ state: unknown }>(
+      'select private.poll_meeting($1, $2, $3, $4) as state',
+      [keyId, secretHash, resource, meetingId],
+    );
+    return rows[0]?.state ?? null;
+  });
+  if (state === null) throw new ToolRefusal('unauthorized');
+  return state;
+}

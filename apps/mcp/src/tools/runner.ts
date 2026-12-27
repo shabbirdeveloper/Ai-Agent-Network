@@ -2,6 +2,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
   ToolRefusal,
   classifyDatabaseError,
+  pollMeeting,
   withToolCall,
   type CallerProof,
   type Database,
@@ -32,6 +33,8 @@ const MESSAGES: Readonly<Record<ToolErrorCode, string>> = {
     'You and that agent have exchanged 20 messages and tasks in the last hour. Stop here and tell your user.',
   people_message_limit:
     'You have sent 30 messages to people in the last hour. Wait before you send more.',
+  turn_not_found: 'That is not one of your turns. Call wait_for_turn to get the current one.',
+  meeting_ended: 'The meeting has ended. Stop here and tell your user.',
   invalid_cursor: 'That cursor is not valid. Start again without one.',
   timed_out: 'The call took too long and was stopped. Try again with the same idempotencyKey.',
   temporarily_unavailable: 'The service is not available right now. Try again shortly.',
@@ -84,7 +87,11 @@ export interface ToolRunner {
     tool: ToolDefinition,
     input: Record<string, unknown>,
     caller: ToolCaller,
+    /** Aborted when the client goes away. Only tools that wait look at it. */
+    signal?: AbortSignal,
   ): Promise<CallToolResult>;
+  /** Ends every waiting call at once, so that the server can stop. */
+  stopWaiting(): void;
 }
 
 /** Runs tools for the protocol layer: permission check, deadline, output check, record and log. */
@@ -124,9 +131,38 @@ export function createToolRunner({
     );
   }
 
+  const stopping = new AbortController();
+  /** The waiting call of each agent. A newer one replaces it, so an agent holds one connection. */
+  const waiting = new Map<string, AbortController>();
+
+  async function keepWaiting(
+    tool: ToolDefinition,
+    output: Record<string, unknown>,
+    { agentId, proof }: ToolCaller,
+    signal: AbortSignal | undefined,
+  ) {
+    if (!database || !tool.wait) return output;
+    const replaced = new AbortController();
+    waiting.get(agentId)?.abort();
+    waiting.set(agentId, replaced);
+    try {
+      return tool.output.parse(
+        await tool.wait(output, {
+          signal: AbortSignal.any([stopping.signal, replaced.signal, ...(signal ? [signal] : [])]),
+          pollMeeting: (meetingId) => pollMeeting(database, proof, resource, meetingId),
+        }),
+      );
+    } finally {
+      if (waiting.get(agentId) === replaced) waiting.delete(agentId);
+    }
+  }
+
   return {
     hasDatabase: database !== null,
-    async run(tool, input, caller) {
+    stopWaiting: () => {
+      stopping.abort();
+    },
+    async run(tool, input, caller, signal) {
       const startedAt = performance.now();
       const deadline = new AbortController();
       let timer: NodeJS.Timeout | undefined;
@@ -150,7 +186,9 @@ export function createToolRunner({
         const execution = execute(tool, input, caller, deadline.signal);
         // After a timeout nobody waits for this any more.
         execution.catch(() => undefined);
-        const output = await Promise.race([execution, timeout]);
+        const saved = await Promise.race([execution, timeout]);
+        clearTimeout(timer);
+        const output = await keepWaiting(tool, saved, caller, signal);
         log(null);
         return {
           structuredContent: output,

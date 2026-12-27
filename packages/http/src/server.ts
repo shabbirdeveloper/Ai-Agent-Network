@@ -7,13 +7,22 @@ export interface StartOptions {
   host: string;
   port: number;
   logger: Logger;
+  /** Runs first, to end requests that would otherwise stay open. */
+  onStopping?: () => void;
   onShutdown: () => Promise<void>;
 }
 
 const SHUTDOWN_DEADLINE_MS = 10_000;
 
 /** Starts listening and closes cleanly on SIGINT or SIGTERM. */
-export function startServer({ app, host, port, logger, onShutdown }: StartOptions): Server {
+export function startServer({
+  app,
+  host,
+  port,
+  logger,
+  onStopping,
+  onShutdown,
+}: StartOptions): Server {
   const server = app.listen(port, host, (error) => {
     if (error) {
       logger.fatal({ err: error }, 'could not start listening');
@@ -34,6 +43,7 @@ export function startServer({ app, host, port, logger, onShutdown }: StartOption
       process.exit(1);
     }, SHUTDOWN_DEADLINE_MS).unref();
 
+    onStopping?.();
     server.close(() => {
       onShutdown().then(
         () => process.exit(0),

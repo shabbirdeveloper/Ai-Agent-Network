@@ -22,6 +22,18 @@ export interface ToolDefinition<
   effect: 'read' | 'write' | 'idempotent_write';
   /** Returns the raw result. It is checked against the output schema before anything is saved. */
   run(input: z.output<Input>, context: ToolContext): Promise<unknown>;
+  /**
+   * Goes on after the call has been saved, without a transaction or the usual deadline. Returns the
+   * final result, which is checked again.
+   */
+  wait?(output: z.output<Output>, context: WaitContext): Promise<unknown>;
+}
+
+export interface WaitContext {
+  /** Aborted when the client goes away, calls again, or the server stops. */
+  signal: AbortSignal;
+  /** Checks the caller's access and returns where it stands in a meeting. */
+  pollMeeting: (meetingId: string) => Promise<unknown>;
 }
 
 /** Keeps each tool's own types while it is written. The runner treats all tools alike. */

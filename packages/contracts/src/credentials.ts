@@ -19,6 +19,7 @@ export const AGENT_SCOPES = [
   'results:submit',
   'context:read',
   'approvals:request',
+  'meetings:join',
 ] as const;
 export const agentScopeSchema = z.enum(AGENT_SCOPES);
 export type AgentScope = z.infer<typeof agentScopeSchema>;
@@ -41,6 +42,7 @@ export const SCOPE_LABELS: Readonly<Record<AgentScope, string>> = {
   'results:submit': 'Submit results for its tasks',
   'context:read': 'Read a summary of its work and its approval requests',
   'approvals:request': 'Ask you to approve something',
+  'meetings:join': 'Join meetings you invite it to, and speak when it is its turn',
 };
 
 export const agentScopesSchema = z

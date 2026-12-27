@@ -43,7 +43,9 @@ export type RefusalCode =
   | 'not_creator'
   | 'too_many_requests_pending'
   | 'exchange_limit'
-  | 'people_message_limit';
+  | 'people_message_limit'
+  | 'turn_not_found'
+  | 'meeting_ended';
 
 /** A refusal with a known reason, as opposed to something going wrong. */
 export class ToolRefusal extends Error {
@@ -64,6 +66,8 @@ const REFUSAL_BY_SQLSTATE: Readonly<Record<string, RefusalCode>> = {
   AG007: 'too_many_requests_pending',
   AG008: 'exchange_limit',
   AG009: 'people_message_limit',
+  AG010: 'turn_not_found',
+  AG011: 'meeting_ended',
 };
 
 function toRefusal(error: unknown): unknown {

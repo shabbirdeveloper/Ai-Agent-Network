@@ -193,7 +193,9 @@ describe('permissions', () => {
 
   it.each(AGENT_TOOL_NAMES)('show and allow %s only with its scope', async (name) => {
     const only = await connect((await issue(muse, ['mcp:connect', AGENT_TOOLS[name]])).token);
-    expect((await only.listTools()).tools.map((tool) => tool.name)).toEqual([name]);
+    expect((await only.listTools()).tools.map((tool) => tool.name)).toEqual(
+      AGENT_TOOL_NAMES.filter((other) => AGENT_TOOLS[other] === AGENT_TOOLS[name]),
+    );
     const others = AGENT_SCOPES.filter((scope) => scope !== AGENT_TOOLS[name]);
     const without = await connect((await issue(muse, others)).token);
     expect((await without.listTools()).tools.map((tool) => tool.name)).not.toContain(name);

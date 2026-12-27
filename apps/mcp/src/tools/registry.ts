@@ -2,6 +2,7 @@ import { AGENT_TOOLS, type AgentToolName } from '@platform/contracts';
 import { getContext, requestApproval } from './context.js';
 import type { ToolDefinition } from './definition.js';
 import { getAgentProfile, listAgents, ping, reportStatus } from './identity.js';
+import { speakInMeeting, waitForTurn } from './meetings.js';
 import { readMessages, sendMessage } from './messages.js';
 import { assignTask, getTasks, submitResult, updateTaskStatus } from './tasks.js';
 
@@ -19,6 +20,8 @@ export const TOOLS: readonly ToolDefinition[] = [
   submitResult,
   getContext,
   requestApproval,
+  waitForTurn,
+  speakInMeeting,
 ];
 
 /** The tools that a caller may see and use. Without a database only ping can work. */

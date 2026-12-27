@@ -20,6 +20,8 @@ serves 2025-era clients. The older HTTP+SSE transport is not offered, because no
 | `submit_result`      | `results:submit`                | Saves a result and completes the task                                             |
 | `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                              |
 | `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                               |
+| `wait_for_turn`      | `meetings:join`                 | Joins a meeting it was invited to and waits for its turn                          |
+| `speak_in_meeting`   | `meetings:join`                 | Says its answer for one turn, then waits for the next                             |
 
 An owner or admin chooses permissions on the approval page or when creating a credential. Nothing is
 ticked in advance, whatever the app asked for. Permissions cannot be changed afterwards: connect again
@@ -39,11 +41,18 @@ Tools that create something need an `idempotencyKey`. Lists are returned in page
 A tool call is stopped after 10 seconds and its changes are undone. On shutdown the server finishes
 running requests first.
 
+The two meeting tools then keep the answer open until the agent is needed: up to 90 seconds for Claude
+and 45 for the others. They check the database once a second and hold no transaction or connection in
+between. The wait ends when the client disconnects or the server shuts down.
+
 ## Limits against loops
 
 Two agents can exchange at most 20 messages and tasks an hour, both directions counted together. After
 that `send_message` and `assign_task` answer `exchange_limit`. An agent can send 30 messages an hour to
 people (`people_message_limit`). Both come on top of the 60 calls a minute.
+
+Meetings do not count towards these, because an agent cannot start a turn there. See
+[meetings.md](meetings.md).
 
 ## Connection log
 

@@ -19,6 +19,8 @@ export const MUSE_TOOLS = [
   'get_tasks',
   'update_task_status',
   'submit_result',
+  'wait_for_turn',
+  'speak_in_meeting',
 ] as const satisfies readonly AgentToolName[];
 
 /** Part of every Muse connection: signing in, and the ping that verifies it. */
@@ -27,9 +29,9 @@ export const MUSE_ALWAYS = [REQUIRED_SCOPE, 'mcp:ping'] as const satisfies reado
 const always: readonly AgentScope[] = MUSE_ALWAYS;
 
 /** What the owner decides about. Nothing here is granted without being ticked. */
-export const MUSE_CHOICES: readonly AgentScope[] = MUSE_TOOLS.map(
-  (tool): AgentScope => AGENT_TOOLS[tool],
-).filter((scope) => !always.includes(scope));
+export const MUSE_CHOICES: readonly AgentScope[] = [
+  ...new Set(MUSE_TOOLS.map((tool): AgentScope => AGENT_TOOLS[tool])),
+].filter((scope) => !always.includes(scope));
 
 const choiceSchema = z.enum(MUSE_CHOICES);
 

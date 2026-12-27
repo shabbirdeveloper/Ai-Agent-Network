@@ -7,7 +7,8 @@
  * password, and proves that both can log in through the address you enter. The results go to
  * .env.staging.local, which git ignores. No password is printed or sent in readable form.
  *
- * Running it again is safe, but it replaces both passwords, so Render needs the new values.
+ * Running it again is safe, but it replaces both passwords, so Render needs the new values. To add
+ * new migrations and leave the passwords and .env.staging.local alone, add --migrations-only.
  */
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
@@ -144,9 +145,13 @@ async function checkSigningKeys(projectRef) {
 
 async function main() {
   const { Client } = loadPg();
-  const certificatePath = process.argv[2];
-  if (!certificatePath) {
-    throw new SetupError('Usage: node scripts/staging-database.mjs <path to the CA certificate>');
+  const options = process.argv.slice(2);
+  const migrationsOnly = options.includes('--migrations-only');
+  const [certificatePath, ...unknown] = options.filter((option) => option !== '--migrations-only');
+  if (!certificatePath || certificatePath.startsWith('--') || unknown.length > 0) {
+    throw new SetupError(
+      'Usage: node scripts/staging-database.mjs <path to the CA certificate> [--migrations-only]',
+    );
   }
   const certificate = await readFile(certificatePath, 'utf8').catch(() => {
     throw new SetupError(`Cannot read ${certificatePath}`);
@@ -185,6 +190,10 @@ async function main() {
   try {
     console.log('Migrations');
     await applyMigrations(admin);
+    if (migrationsOnly) {
+      console.log('\nDone. The passwords were not changed.');
+      return;
+    }
     for (const login of logins) {
       await admin.query(
         `alter role ${login.role} with login password '${scramVerifier(login.password)}'`,
