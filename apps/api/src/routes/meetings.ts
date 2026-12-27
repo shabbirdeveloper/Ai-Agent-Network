@@ -1,9 +1,18 @@
-import { createMeetingSchema, meetingActionSchema, meetingSchema } from '@platform/contracts';
+import {
+  agentProviderSchema,
+  createMeetingSchema,
+  meetingActionSchema,
+  meetingMemorySchema,
+  meetingSchema,
+  minutesOfMeetingSchema,
+} from '@platform/contracts';
 import {
   actInMeeting,
   createMeeting,
   endMeeting,
+  listMeetingMemory,
   listMeetings,
+  readLastMinutes,
   readMeeting,
 } from '@platform/database';
 import { HttpError } from '@platform/http';
@@ -14,6 +23,7 @@ import type { UserRoute } from '../user-route.js';
 const organizationParams = z.object({ organizationId: z.uuid() });
 const meetingParams = organizationParams.extend({ meetingId: z.uuid() });
 const readQuery = z.object({ after: z.coerce.number().int().min(0).default(0) });
+const memoryQuery = z.object({ provider: agentProviderSchema });
 const PATH = '/organizations/:organizationId/meetings';
 
 const missing = () => new HttpError(404, 'not_found', 'That meeting does not exist.');
@@ -25,6 +35,22 @@ export function meetingRoutes(userRoute: UserRoute): Router {
   router.get(
     '/meetings',
     userRoute(async ({ tx }) => ({ body: { meetings: await listMeetings(tx) } })),
+  );
+
+  router.get(
+    '/meetings/last-minutes',
+    userRoute(async ({ tx }) => ({
+      body: { last: minutesOfMeetingSchema.nullable().parse(await readLastMinutes(tx)) },
+    })),
+  );
+
+  router.get(
+    '/meetings/memory',
+    userRoute(async ({ req, tx }) => {
+      const { provider } = memoryQuery.parse(req.query);
+      const memory = z.array(meetingMemorySchema).parse(await listMeetingMemory(tx, provider));
+      return { body: { memory } };
+    }),
   );
 
   router.post(

@@ -1,6 +1,5 @@
 import { PROVIDER_CATALOG, type AgentLink } from '@platform/contracts';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { AgentAccessSection } from '@/components/connections/agent-access';
@@ -9,6 +8,7 @@ import { AutoRefresh } from '@/components/connections/auto-refresh';
 import { STATE_LABELS } from '@/components/connections/labels';
 import { LocalTime } from '@/components/connections/local-time';
 import { RetryNotice } from '@/components/connections/retry-notice';
+import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,17 +115,13 @@ export default async function AgentConnectionPage({
   return (
     <>
       <AutoRefresh />
-      <div className="space-y-2">
-        <p className="text-sm">
-          <Link href="/connections" className="font-medium text-primary underline">
-            All connections
-          </Link>
-        </p>
-        <h1 className="text-4xl font-bold tracking-tight wrap-anywhere">{link.agentName}</h1>
-        <p className="wrap-anywhere text-muted-foreground">
-          {PROVIDER_CATALOG[link.provider].name}, {link.organizationName}
-        </p>
-      </div>
+      <PageHero
+        back={{ href: '/connections', label: 'All connections' }}
+        title={link.agentName}
+        provider={link.provider}
+      >
+        {PROVIDER_CATALOG[link.provider].name}, {link.organizationName}
+      </PageHero>
       <StateCard link={link} />
       {access ? (
         <>

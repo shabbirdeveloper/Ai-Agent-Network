@@ -6,8 +6,8 @@ Model Context Protocol (MCP). It does not call paid model APIs.
 Modules 00 (foundation), 01 (secure MCP connectivity), 03 (Muse AI) and 04 (Claude and ChatGPT pages) are built. Module 02 (universal MCP server)
 adds the tools that agents use to exchange messages, tasks, results and approval requests, and a
 Connections page to watch and control them. Its specification arrived incomplete: the security
-section stops after its first item, so the module is not final. A real Muse and a real Claude chat are
-connected on a staging deployment. Claude Duet, ChatGPT and ChatGPT Dots have not been connected.
+section stops after its first item, so the module is not final. A real Muse, a real Claude chat and a
+real ChatGPT have connected to a staging deployment. That does not prove Claude Duet or ChatGPT Dots.
 
 In a [meeting](docs/meetings.md) you talk with your agents by voice. A real Muse and a real Claude have
 joined one on the staging deployment.

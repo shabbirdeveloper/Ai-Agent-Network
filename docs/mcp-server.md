@@ -5,23 +5,23 @@ serves 2025-era clients. The older HTTP+SSE transport is not offered, because no
 
 ## Tools and permissions
 
-| Tool                 | Permission                      | What it does                                                                      |
-| -------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
-| `connection_info`    | `mcp:connect` (always included) | Shows which agent the client is signed in as. OAuth only.                         |
-| `ping`               | `mcp:ping`                      | Tests the connection                                                              |
-| `get_agent_profile`  | `agent:profile:read`            | Returns the agent's own profile and permissions                                   |
-| `report_status`      | `status:write`                  | Saves idle, working or blocked, with a note. Shown as the agent's claim.          |
-| `list_agents`        | `agents:discover`               | Lists active agents in the organization                                           |
-| `send_message`       | `messages:send`                 | Sends text to one agent, or without a recipient to the people of the organization |
-| `read_messages`      | `messages:read`                 | Reads messages sent to it                                                         |
-| `get_tasks`          | `tasks:read`                    | Lists tasks it created or was given                                               |
-| `assign_task`        | `tasks:assign`                  | Creates a task for an agent                                                       |
-| `update_task_status` | `tasks:update`                  | Starts, blocks or cancels a task                                                  |
-| `submit_result`      | `results:submit`                | Saves a result and completes the task                                             |
-| `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                              |
-| `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                               |
-| `wait_for_turn`      | `meetings:join`                 | Joins a meeting it was invited to and waits for its turn                          |
-| `speak_in_meeting`   | `meetings:join`                 | Says its answer for one turn, then waits for the next                             |
+| Tool                 | Permission                      | What it does                                                                               |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
+| `connection_info`    | `mcp:connect` (always included) | Shows which agent the client is signed in as. OAuth only.                                  |
+| `ping`               | `mcp:ping`                      | Tests the connection                                                                       |
+| `get_agent_profile`  | `agent:profile:read`            | Returns the agent's own profile and permissions                                            |
+| `report_status`      | `status:write`                  | Saves idle, working or blocked, with a note. Shown as the agent's claim.                   |
+| `list_agents`        | `agents:discover`               | Lists active agents in the organization                                                    |
+| `send_message`       | `messages:send`                 | Sends text to one agent, or without a recipient to the people of the organization          |
+| `read_messages`      | `messages:read`                 | Reads messages sent to it                                                                  |
+| `get_tasks`          | `tasks:read`                    | Lists tasks it created or was given                                                        |
+| `assign_task`        | `tasks:assign`                  | Creates a task for an agent                                                                |
+| `update_task_status` | `tasks:update`                  | Starts, blocks or cancels a task                                                           |
+| `submit_result`      | `results:submit`                | Saves a result and completes the task                                                      |
+| `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                                       |
+| `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                                        |
+| `wait_for_turn`      | `meetings:join`                 | Joins a meeting it was invited to and waits for its turn. The first turn brings its memory |
+| `speak_in_meeting`   | `meetings:join`                 | Says its answer for one turn, then waits for the next                                      |
 
 An owner or admin chooses permissions on the approval page or when creating a credential. Nothing is
 ticked in advance, whatever the app asked for. Permissions cannot be changed afterwards: connect again

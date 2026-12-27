@@ -1,8 +1,8 @@
 # Provider compatibility
 
 What our MCP server must offer so that each provider's client can use it. Checked on 2026-12-25.
-On 2026-12-27 a real Muse and a real Claude chat signed in to the staging deployment with OAuth and ran
-`ping`. That does not prove Claude Duet. ChatGPT has not been connected.
+On 2026-12-27 a real Muse, a real Claude chat and a real ChatGPT signed in to the staging deployment with
+OAuth and ran `ping`. That does not prove Claude Duet or ChatGPT Dots.
 What the products themselves can do is in [provider-capabilities.md](provider-capabilities.md).
 
 | Requirement                               | Muse AI                                       | Claude (Duet not confirmed)                                                     | ChatGPT (Dots not confirmed) | Our server                                         |

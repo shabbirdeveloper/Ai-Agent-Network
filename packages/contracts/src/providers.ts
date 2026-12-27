@@ -37,7 +37,8 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
       'Muse can create custom connectors when you ask it to. Meta does not name MCP on that page.',
     openQuestion:
       'Whether your own Muse can connect here. Others report that theirs reached MCP servers.',
-    openQuestionOnceConnected: 'Whether tasks you schedule in Muse can use this connection.',
+    openQuestionOnceConnected:
+      'How reliably tasks you schedule in Muse use this connection. One run appears to have done so.',
     documentationUrl: 'https://www.meta.com/help/superintelligence/1687253048996149/',
     // Not documented by Meta, but seen in several independent reports, on two hosts that Meta runs.
     signInCallbacks: [

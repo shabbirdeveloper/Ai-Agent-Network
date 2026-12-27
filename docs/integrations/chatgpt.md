@@ -1,7 +1,7 @@
 # ChatGPT
 
-How this platform is meant to connect to ChatGPT, checked on 2026-12-27. **No real ChatGPT has connected
-yet.** The steps come from OpenAI's pages, read as stored copies, and one third-party guide.
+How this platform connects to ChatGPT, checked on 2026-12-27. **A real ChatGPT connected to staging that
+day with OAuth and ran `ping`.** Its plan, and whether it was a dot, are not known. The steps come from OpenAI's pages, read as stored copies, and one third-party guide.
 
 ## What is known
 
@@ -32,7 +32,8 @@ The states on the page mean the same as for [Claude](claude.md#how-it-is-shown).
 ## Still to test
 
 - [ ] The steps above, and on which plan
-- [ ] Sign-in, `ping`, a message, and a task with its result
+- [x] Sign-in and `ping`, on staging on 2026-12-27
+- [ ] A message, and a task with its result
 - [ ] Whether a dot can use the plugin
 
 ## Sources

@@ -1,3 +1,5 @@
+import '@fontsource-variable/lora/index.css';
+import '@fontsource-variable/lora/wght-italic.css';
 import '@fontsource-variable/schibsted-grotesk/index.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';

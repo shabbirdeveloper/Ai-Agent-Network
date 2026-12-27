@@ -1,7 +1,7 @@
 import { DELEGATION_PROMPT, TEST_PROMPTS, signInAdvice } from '@platform/integration';
 import type { IntegrationGuide } from '@platform/integration';
 
-/** Steps follow OpenAI's own pages. Nobody has tried them here yet. See docs/integrations/chatgpt.md. */
+/** Steps follow OpenAI's own pages. A real ChatGPT connected on 2026-12-27. See docs/integrations/chatgpt.md. */
 export const CHATGPT_GUIDE = {
   provider: 'openai_chatgpt_dots',
   name: 'ChatGPT',
@@ -14,7 +14,7 @@ export const CHATGPT_GUIDE = {
     text: 'A verified connection shows that ChatGPT connected, not that a dot can use it. OpenAI does not say whether dots can use a server that you add yourself. One person reported in December 2026 that theirs could.',
   },
   requirements: [
-    'These steps come from OpenAI’s pages. We have not tried them with a real ChatGPT yet.',
+    'These steps come from OpenAI’s pages. A real ChatGPT connected here in December 2026.',
     'Use ChatGPT in a web browser. OpenAI says that servers cannot be added in the mobile app.',
     'OpenAI lists full support for Business, Enterprise and Edu workspaces.',
     'On Pro, OpenAI allows reading only. ChatGPT may then be unable to send messages or results.',
@@ -32,7 +32,7 @@ export const CHATGPT_GUIDE = {
   setupHelp: {
     title: 'If ChatGPT shows something else',
     items: [
-      'We have not tried these steps with a real ChatGPT yet, so the words there may differ.',
+      'These steps follow OpenAI’s pages, so the words in your ChatGPT may differ.',
       'In a workspace, an admin may have to allow custom servers first.',
       'If it asks for a client ID, choose the option that registers automatically.',
     ],

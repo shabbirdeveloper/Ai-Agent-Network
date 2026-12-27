@@ -7,6 +7,7 @@ import { EndpointCard } from '@/components/connections/endpoint-card';
 import { REFRESH_SECONDS } from '@/components/connections/labels';
 import { RetryNotice } from '@/components/connections/retry-notice';
 import { SetupInstructions } from '@/components/connections/setup-instructions';
+import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { loadAgentLinks, loadApprovalRequests, mcpEndpoint } from '@/lib/connections';
 import { isLoopback } from '@/lib/loopback';
@@ -39,13 +40,10 @@ export default async function ConnectionsPage() {
   const endpoint = mcpEndpoint();
   return (
     <>
-      <div className="space-y-2">
-        <h1 className="text-4xl font-bold tracking-tight">Connections</h1>
-        <p className="max-w-prose text-muted-foreground">
-          Which agents can use the MCP server, what they may do and what they did.
-          {agents ? ` Updates every ${REFRESH_SECONDS} seconds.` : ''}
-        </p>
-      </div>
+      <PageHero title="Connections">
+        Which agents can use the MCP server, what they may do and what they did.
+        {agents ? ` Updates every ${REFRESH_SECONDS} seconds.` : ''}
+      </PageHero>
       <EndpointCard endpoint={endpoint} loopback={isLoopback(endpoint)} readiness={readiness} />
       {agents ? (
         <>

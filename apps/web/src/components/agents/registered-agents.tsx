@@ -1,32 +1,9 @@
 import { PROVIDER_CATALOG, isVerifiedConnection, type AgentConnection } from '@platform/contracts';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { agentState } from './agent-state';
 import { DisconnectButton } from './disconnect-button';
 import { ProviderLogo } from './provider-logo';
-
-function describe(agent: AgentConnection) {
-  if (isVerifiedConnection(agent)) {
-    return agent.providerConfirmed
-      ? {
-          label: 'Connected',
-          variant: 'live' as const,
-          detail: `Signed in: ${agent.clientName ?? ''}`,
-        }
-      : {
-          label: 'Other app signed in',
-          variant: 'neutral' as const,
-          detail: `${agent.clientName ?? 'An app'} signed in as this agent. It could not be tied to ${PROVIDER_CATALOG[agent.provider].name}.`,
-        };
-  }
-  if (agent.status === 'pending') {
-    return {
-      label: 'Waiting for first use',
-      variant: 'open' as const,
-      detail: `${agent.clientName ?? 'An app'} was approved but has not used the connection yet.`,
-    };
-  }
-  return { label: 'Disconnected', variant: 'open' as const, detail: null };
-}
 
 /** Each registered agent with the exact state of its own connection. */
 export function RegisteredAgents({ agents }: { agents: AgentConnection[] }) {
@@ -39,7 +16,7 @@ export function RegisteredAgents({ agents }: { agents: AgentConnection[] }) {
       <Card>
         <ul className="divide-y">
           {agents.map((agent) => {
-            const { label, variant, detail } = describe(agent);
+            const { label, variant, detail } = agentState(agent);
             const live = isVerifiedConnection(agent) || agent.status === 'pending';
             return (
               <li

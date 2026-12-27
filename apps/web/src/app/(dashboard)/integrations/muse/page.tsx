@@ -1,4 +1,4 @@
-import type { AgentLink, Organization } from '@platform/contracts';
+import type { AgentLink, MeetingMemory, Organization } from '@platform/contracts';
 import { MUSE_PROVIDER, isRealConnection } from '@platform/muse';
 import type { Metadata } from 'next';
 import { AutoRefresh } from '@/components/connections/auto-refresh';
@@ -7,25 +7,34 @@ import { AgentList } from '@/components/integrations/agent-list';
 import { ProviderInfo } from '@/components/integrations/provider-info';
 import { RegisterCard } from '@/components/integrations/register-card';
 import { PageHero } from '@/components/layout/page-hero';
+import { MeetingMemorySection } from '@/components/meetings/meeting-memory';
 import { museStatus } from '@/components/muse/status';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { loadManagedOrganizations } from '@/lib/agent-management';
 import { loadAgentLinks } from '@/lib/connections';
 import { INTEGRATION_PATHS } from '@/lib/integration-guides';
+import { loadMeetingMemory, type Extra } from '@/lib/meetings';
 import { requireSession, type Session } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Muse AI' };
 
-async function load(
-  session: Session,
-): Promise<{ links: AgentLink[]; organizations: Organization[] } | null> {
+async function load(session: Session): Promise<{
+  links: AgentLink[];
+  organizations: Organization[];
+  memory: Extra<MeetingMemory[]>;
+} | null> {
   if (session.state !== 'signed_in') return null;
   try {
-    const [links, organizations] = await Promise.all([
+    const [links, organizations, memory] = await Promise.all([
       loadAgentLinks(session.accessToken),
       loadManagedOrganizations(session.accessToken),
+      loadMeetingMemory(session.accessToken, MUSE_PROVIDER),
     ]);
-    return { links: links.filter(({ provider }) => provider === MUSE_PROVIDER), organizations };
+    return {
+      links: links.filter(({ provider }) => provider === MUSE_PROVIDER),
+      organizations,
+      memory,
+    };
   } catch (error) {
     console.error('Could not load Muse agents', error);
     return null;
@@ -54,11 +63,14 @@ export default async function MusePage() {
         <>
           <AutoRefresh />
           {data.links.length > 0 ? (
-            <AgentList
-              title="Your Muse agents"
-              path={INTEGRATION_PATHS[MUSE_PROVIDER]}
-              agents={data.links.map((link) => ({ link, view: museStatus(link) }))}
-            />
+            <>
+              <AgentList
+                title="Your Muse agents"
+                path={INTEGRATION_PATHS[MUSE_PROVIDER]}
+                agents={data.links.map((link) => ({ link, view: museStatus(link) }))}
+              />
+              <MeetingMemorySection name="Muse" memory={data.memory} />
+            </>
           ) : null}
           <RegisterCard
             provider={MUSE_PROVIDER}

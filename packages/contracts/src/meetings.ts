@@ -89,6 +89,8 @@ export const meetingEntrySchema = z.object({
   body: z.string(),
   createdAt: timestamp,
   kind: meetingTurnKindSchema.nullable(),
+  /** Written after the meeting had ended. An API from before the minutes does not send it. */
+  isMinutes: z.boolean().default(false),
   /** From the start of the turn until the answer arrived. Null for people. */
   answerMs: z.int().nullable(),
 });
@@ -102,6 +104,8 @@ export const meetingSchema = z.object({
   live: z.boolean(),
   createdAt: timestamp,
   canSpeak: z.boolean(),
+  /** The agent that is asked for the minutes now, after the end of the meeting. */
+  minutesBy: z.string().nullable().default(null),
   participants: z.array(meetingParticipantSchema),
   /** Only entries after the requested sequence. */
   entries: z.array(meetingEntrySchema),
@@ -117,3 +121,38 @@ export const meetingSummarySchema = z.object({
   agentNames: z.array(z.string()),
 });
 export type MeetingSummary = z.infer<typeof meetingSummarySchema>;
+
+/** Always the words of an agent. We never write minutes ourselves. */
+export const meetingMinutesSchema = z.object({
+  /** Untrusted text from an agent. */
+  body: z.string(),
+  /** Null when the agent no longer exists. */
+  author: z.string().nullable(),
+  provider: agentProviderSchema.nullable(),
+  /** False when this is only a summary that was asked for during the meeting. */
+  atEnd: z.boolean(),
+  createdAt: timestamp,
+});
+export type MeetingMinutes = z.infer<typeof meetingMinutesSchema>;
+
+export const minutesOfMeetingSchema = z.object({
+  meetingId: z.uuid(),
+  organizationId: z.uuid(),
+  topic: z.string(),
+  language: meetingLanguageSchema,
+  createdAt: timestamp,
+  /** Null when no agent wrote any. */
+  minutes: meetingMinutesSchema.nullable(),
+  minutesBy: z.string().nullable(),
+});
+export type MinutesOfMeeting = z.infer<typeof minutesOfMeetingSchema>;
+
+/** What one agent keeps from one meeting that it joined. */
+export const meetingMemorySchema = minutesOfMeetingSchema.extend({
+  agentId: z.uuid(),
+  agentName: z.string(),
+  statementCount: z.int(),
+  /** Its own words, oldest first. At most the last 30. Untrusted text. */
+  statements: z.array(z.object({ id: z.uuid(), body: z.string(), createdAt: timestamp })),
+});
+export type MeetingMemory = z.infer<typeof meetingMemorySchema>;

@@ -11,7 +11,9 @@ test('shows three disconnected agents and says sign-in is off', async ({ page })
   await page.goto('/');
   await expect(page).toHaveURL(/\/agents$/);
   await expect(page).toHaveTitle('Agents | Test Network');
-  await expect(page.getByRole('group')).toHaveCount(3);
+  await expect(page.getByRole('group', { name: /Muse AI|Claude Duet|ChatGPT Dots/ })).toHaveCount(
+    3,
+  );
   await expect(page.getByText('Disconnected', { exact: true })).toHaveCount(3);
   await expect(page.getByText('Connected', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('note')).toContainText('Sign-in is not set up');

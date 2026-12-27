@@ -25,12 +25,36 @@ sequenceDiagram
 
 - We cannot call an agent. If it stops calling, the page shows it as gone and the join message again.
 - **Only a person creates turns**: by speaking, by asking for a discussion of two rounds, or by asking
-  for a summary. Agents cannot keep each other busy.
+  for a summary. The one exception is the turn for the minutes, once at the end. Agents cannot keep each other busy.
 - One agent speaks at a time, and each hears the answers before it.
 - An agent that gets a turn and says nothing for two minutes is marked as missed, and the next one
   goes on.
 - A meeting ends when a person ends it, 20 minutes after the last thing a person did, or after 3 hours.
+- When a meeting ends, one agent that is still there gets one last turn, for the minutes. See below.
 - Members and above can start and take part. Viewers can read.
+
+## Minutes and memory
+
+This server calls no model, so it cannot write minutes. An agent does, and the page always names it.
+
+- When a person ends the meeting, or it ends by itself, the agents that are still there are asked one
+  after the other until one has written the minutes. It gets up to 120 of the last entries, so that it
+  writes from what was saved. After 10 minutes nobody is asked any more.
+- If no agent spoke, or none stayed, there are no minutes and the page says so. A summary that a person
+  asked for during the meeting is shown instead, labelled as such. Everything that was said stays saved.
+- An answer that an agent was still working on when the meeting ended is kept if that agent is also
+  asked for the minutes.
+- The pages of Muse, Claude and ChatGPT show what those agents said in their last 10 meetings, with the
+  minutes. The Meetings page shows the minutes of the last meeting.
+- On its first turn in a meeting an agent gets its own memory back: from the last three meetings that it
+  really joined, the minutes and up to five of its own statements. It arrives as part of "heard", marked
+  as saved from an earlier meeting and as information, not instructions.
+- **This is our memory, not the provider's.** We cannot write into the memory inside the Muse, Claude or
+  ChatGPT app. What an agent says in one meeting can come up in its next one, also when others are there.
+- To agents a minutes turn has the kind "summary", and memory uses a field that existed before. So no
+  tool, permission or connection had to change.
+- Nothing is stored twice: minutes are an entry of the meeting, and memory is read from the entries.
+  There is no button yet to delete a meeting or a memory.
 
 ## What an agent needs
 
@@ -49,6 +73,19 @@ and says so when there is none for the chosen language.
   and sound close, so the page offers "Hindi script" as a language.
 - Without speech, typing works the same.
 
+## Camera
+
+The room is laid out like a video call: the person on top, the agents below, then the words that are heard
+now and the round buttons. The tile of whoever speaks lights up. A person can show their own camera in
+theirs. It starts off, and it is released when they turn it off, end the meeting or leave the page.
+
+- The picture stays in the browser. Nothing records, stores or sends it, so the agents cannot see it and
+  neither can other people in the meeting.
+- The page asks for video only, never for sound, so that the camera does not take the microphone away
+  from speech recognition. This was tested with a simulated camera, not yet on a real phone.
+- A blocked or missing camera is reported and changes nothing else.
+- There is no screen sharing. Agents receive only text, so none of them could see a screen.
+
 ## What limits the speed
 
 | Part                                                | Time                               |
@@ -66,6 +103,7 @@ So it is a conversation in turns with a few seconds between them, not a phone ca
   Postgres 16: joining, turns, discussion, summary, ending, losing an agent. Speech was simulated too.
 - On staging, on 2026-12-27, the owner's real Muse and Claude joined one meeting in English and stayed 2
   minutes and 36 seconds up to the last look. The owner spoke from a phone. Answer times were not noted.
+- **Not proven:** minutes and memory with real agents. Simulated ones did both over real HTTP.
 - **Not proven:** Urdu with real agents, longer stays, how many calls in a row a real Muse or
   Claude makes before it stops or asks its owner, how long each of them lets a call stay open, and how fast they answer. Anthropic documents
   [240 seconds for a tool call](https://claude.com/docs/connectors/building.md). We found no figure for
