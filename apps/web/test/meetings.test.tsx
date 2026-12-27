@@ -241,6 +241,73 @@ describe('meeting room', () => {
     );
   });
 
+  it('asks only the agent that is called by name, and everyone when nobody is', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    expect(
+      screen.getByText('Press Speak. Begin with a name to ask only that agent.'),
+    ).toBeVisible();
+    press('Speak');
+    act(() => FakeRecognition.current?.hear('Claude aap batao'));
+    expect(screen.getByText('You, only to My Claude')).toBeVisible();
+    await passes(1_600);
+    expect(actInMeetingAction).toHaveBeenLastCalledWith(expect.anything(), {
+      action: 'say',
+      text: 'Claude aap batao',
+      agentId: CLAUDE,
+    });
+    press('Speak');
+    act(() => FakeRecognition.current?.hear('sab se acha naam?'));
+    expect(screen.getByText('sab se acha naam?')).toBeVisible();
+    expect(screen.queryByText(/only to/)).toBeNull();
+    await passes(1_600);
+    expect(actInMeetingAction).toHaveBeenLastCalledWith(expect.anything(), {
+      action: 'say',
+      text: 'sab se acha naam?',
+      agentId: null,
+    });
+  });
+
+  it('asks for one answer each when the agents should not discuss, also for typed words', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('More');
+    fireEvent.change(screen.getByLabelText('Who should answer?'), { target: { value: MUSE } });
+    fireEvent.click(screen.getByLabelText('Agents also answer each other, 2 rounds'));
+    press('Chat');
+    fireEvent.change(screen.getByLabelText('Or type'), { target: { value: 'Everyone, why?' } });
+    press('Send');
+    await passes(0);
+    expect(actInMeetingAction).toHaveBeenLastCalledWith(expect.anything(), {
+      action: 'say',
+      text: 'Everyone, why?',
+      agentId: null,
+      rounds: 1,
+    });
+  });
+
+  it('can stop a discussion, and lets the person cut in while agents go on', async () => {
+    const [first, second] = meeting.participants;
+    if (!first || !second) throw new Error('missing participant');
+    const discussing = {
+      participants: [
+        { ...first, waitingTurn: 'open' as const },
+        { ...second, state: 'listening' as const, waitingTurn: 'queued' as const },
+      ],
+    };
+    answerWith(discussing);
+    render(<MeetingRoom initial={{ ...meeting, ...discussing }} withoutPermission={[]} />);
+    press('Speak');
+    const recognition = FakeRecognition.current;
+    answerWith({ ...discussing, entries: [entry(5, 'Orbit.')] });
+    await passes(1_100);
+    // The answer that comes meanwhile neither closes the microphone nor talks over the person.
+    expect(recognition?.abort).not.toHaveBeenCalled();
+    expect(synthesis.spoken).toEqual([]);
+    act(() => recognition?.onend?.());
+    press('Stop here');
+    await passes(0);
+    expect(actInMeetingAction).toHaveBeenLastCalledWith(expect.anything(), { action: 'stop' });
+  });
+
   it('reads a new answer aloud once and shows speaking only while it is heard', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
     answerWith({ entries: [entry(5, 'Orbit acha hai. Chhota hai.')] });

@@ -1,11 +1,16 @@
-import type {
-  AgentProvider,
-  CreateMeetingInput,
-  MeetingAction,
-  MeetingSummary,
+import {
+  DISCUSSION_ROUNDS,
+  meetingSchema,
+  type AgentProvider,
+  type CreateMeetingInput,
+  type MeetingAction,
+  type MeetingSummary,
+  type MeetingTurnKind,
 } from '@platform/contracts';
 import type { Database, Queryable } from './database.js';
 import { ToolRefusal, type CallerProof } from './tool-calls.js';
+
+const participantStates = meetingSchema.pick({ participants: true });
 
 export async function createMeeting(
   tx: Queryable,
@@ -70,19 +75,56 @@ export async function readLastMinutes(tx: Queryable): Promise<unknown> {
   return rows[0]?.last ?? null;
 }
 
-/** Returns how many agents got a turn, or null when the meeting is over or does not exist. */
+/** Whether at least two agents are there, because one alone cannot discuss. */
+async function canDiscuss(tx: Queryable, organizationId: string, meetingId: string) {
+  // No entry has this number yet, so only the participants are read.
+  const meeting = await readMeeting(tx, organizationId, meetingId, Number.MAX_SAFE_INTEGER);
+  const present = participantStates
+    .parse(meeting ?? { participants: [] })
+    .participants.filter(({ state }) => state !== 'not_joined' && state !== 'gone');
+  return present.length > 1;
+}
+
+/** What `private.speak_as_person` is asked for. */
+interface Turns {
+  spoken: string | null;
+  kind: MeetingTurnKind;
+  agentId: string | null;
+  rounds: number;
+}
+
+async function turnsFor(
+  tx: Queryable,
+  organizationId: string,
+  meetingId: string,
+  input: MeetingAction,
+): Promise<Turns> {
+  switch (input.action) {
+    case 'say': {
+      const { text: spoken, agentId, rounds = DISCUSSION_ROUNDS } = input;
+      return agentId === null && rounds > 1 && (await canDiscuss(tx, organizationId, meetingId))
+        ? { spoken, kind: 'discuss', agentId, rounds }
+        : { spoken, kind: 'answer', agentId, rounds: 1 };
+    }
+    case 'discuss':
+      return { spoken: null, kind: 'discuss', agentId: null, rounds: input.rounds };
+    case 'summarize':
+      return { spoken: null, kind: 'summary', agentId: input.agentId, rounds: 1 };
+    case 'stop':
+      // Every call takes back the turns that nobody has begun. No agent has the id of a meeting, so
+      // this one gives out no new ones.
+      return { spoken: null, kind: 'answer', agentId: meetingId, rounds: 1 };
+  }
+}
+
+/** Returns how many turns were given, or null when the meeting is over or does not exist. */
 export async function actInMeeting(
   tx: Queryable,
   organizationId: string,
   meetingId: string,
   input: MeetingAction,
 ): Promise<number | null> {
-  const [spoken, kind, agentId, rounds] =
-    input.action === 'say'
-      ? [input.text, 'answer', input.agentId, 1]
-      : input.action === 'discuss'
-        ? [null, 'discuss', null, input.rounds]
-        : [null, 'summary', input.agentId, 1];
+  const { spoken, kind, agentId, rounds } = await turnsFor(tx, organizationId, meetingId, input);
   const { rows } = await tx.query<{ asked: number | null }>(
     'select private.speak_as_person($1, $2, $3, $4, $5, $6) as asked',
     [organizationId, meetingId, spoken, kind, agentId, rounds],

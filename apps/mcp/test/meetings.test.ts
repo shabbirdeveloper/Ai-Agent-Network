@@ -188,7 +188,8 @@ describe('a meeting', () => {
     const claudeWaits = call(claude, 'wait_for_turn');
     await joined(meetingId, muse);
     await joined(meetingId, claude);
-    expect(await say(meetingId, 'Which name is best?')).toBe(2);
+    const question = { action: 'say', text: 'Which name is best?', agentId: null } as const;
+    expect(await act(meetingId, { ...question, rounds: 1 })).toBe(2);
 
     const museTurn = await museWaits;
     expect(museTurn).toMatchObject({
@@ -332,6 +333,87 @@ describe('a meeting', () => {
     ).toBe('ended');
     expect((await calls[1])?.status).toBe('ended');
   }, 25_000);
+
+  it('lets agents discuss what is said to everyone, and only one answer when it is called', async () => {
+    const [muse, claude] = [
+      await agent(ALICE, organizationId, 'Muse in a discussion'),
+      await agent(ALICE, organizationId, 'Claude in a discussion'),
+    ];
+    const meetingId = await start([muse, claude]);
+    const museWaits = call(muse, 'wait_for_turn');
+    await joined(meetingId, muse);
+    // One agent alone cannot discuss.
+    expect(await say(meetingId, 'Anybody?')).toBe(1);
+    const alone = await museWaits;
+    expect(alone.turn?.kind).toBe('answer');
+    let museNext = call(muse, 'speak_in_meeting', { turnId: alone.turn?.id, text: 'Me.' });
+    const claudeWaits = call(claude, 'wait_for_turn');
+    await joined(meetingId, claude);
+    await until(async () => (await read(meetingId)).entries.length === 2);
+
+    expect(await say(meetingId, 'Which name is best?')).toBe(4);
+    const own = await museNext;
+    expect(own.turn?.kind).toBe('discuss');
+    expect(own.next).toContain('First work out your own view');
+    museNext = call(muse, 'speak_in_meeting', { turnId: own.turn?.id, text: 'Orbit.' });
+    const other = await claudeWaits;
+    expect(other.next).toContain('First work out your own view');
+    const claudeNext = call(claude, 'speak_in_meeting', {
+      turnId: other.turn?.id,
+      text: 'Sangam.',
+    });
+    const reply = await museNext;
+    expect(reply.turn?.heard.map(({ text }) => text)).toEqual(['Sangam.']);
+    expect(reply.next).toContain('Answer the others by name');
+
+    // The person cuts in and calls Claude. Its turn from the discussion is gone, and Muse listens.
+    expect(await say(meetingId, 'Claude, why?', claude.id)).toBe(1);
+    museNext = call(muse, 'speak_in_meeting', {
+      turnId: reply.turn?.id,
+      text: 'Orbit is shorter.',
+    });
+    const called = await claudeNext;
+    expect(called.turn).toMatchObject({ kind: 'answer' });
+    const claudeLast = call(claude, 'speak_in_meeting', {
+      turnId: called.turn?.id,
+      text: 'It means a meeting place.',
+    });
+    await until(async () => (await read(meetingId)).entries.length === 8);
+    await new Promise((resolve) => setTimeout(resolve, 1_200));
+    expect((await read(meetingId)).participants.map(({ waitingTurn }) => waitingTurn)).toEqual([
+      null,
+      null,
+    ]);
+    expect(await say(meetingId, 'Muse?', muse.id)).toBe(1);
+    expect((await museNext).turn?.heard.map(({ text }) => text)).toEqual([
+      'Claude, why?',
+      'It means a meeting place.',
+      'Muse?',
+    ]);
+    await as(ALICE, (tx) => endMeeting(tx, organizationId, meetingId));
+    const minutes = await call(muse, 'wait_for_turn', { meetingId });
+    await call(muse, 'speak_in_meeting', { turnId: minutes.turn?.id, text: 'Minutes' });
+    expect((await claudeLast).status).toBe('ended');
+  }, 25_000);
+
+  it('stops a discussion after the agent that is thinking', async () => {
+    const pair = [
+      await agent(ALICE, organizationId, 'Thinks'),
+      await agent(ALICE, organizationId, 'Queued'),
+    ];
+    const meetingId = await start(pair);
+    const calls = pair.map((member) => call(member, 'wait_for_turn'));
+    for (const member of pair) await joined(meetingId, member);
+    expect(await say(meetingId, 'Which name?')).toBe(4);
+    await calls[0];
+    expect(await act(meetingId, { action: 'stop' })).toBe(0);
+    expect((await read(meetingId)).participants.map(({ waitingTurn }) => waitingTurn)).toEqual([
+      'open',
+      null,
+    ]);
+    await as(ALICE, (tx) => endMeeting(tx, organizationId, meetingId));
+    await expect(act(meetingId, { action: 'stop' })).resolves.toBeNull();
+  }, 20_000);
 
   it('ends by itself when nobody speaks', async () => {
     const muse = await agent(ALICE, organizationId, 'Sleeper');

@@ -6,7 +6,6 @@ import {
   meetingTurnKindSchema,
   type AgentProvider,
   type MeetingLanguage,
-  type MeetingTurnKind,
 } from '@platform/contracts';
 import { z } from 'zod';
 import { defineTool, freeText, requireCall, timestamp, type WaitContext } from './definition.js';
@@ -30,12 +29,27 @@ const LANGUAGE: Readonly<Record<MeetingLanguage, string>> = {
   'en-US': 'Speak simple English.',
 };
 
-const REQUEST: Readonly<Record<MeetingTurnKind, string>> = {
-  answer: 'Answer the last thing the person said.',
-  discuss:
-    'The person wants the agents to discuss. React to what the others said, and add something new or disagree with a reason.',
-  summary: 'Summarize the meeting: what was decided, what is still open, and the next steps.',
-};
+const NOW = 'Call speak_in_meeting with this turnId right away.';
+/** A turn is lost after two minutes. */
+const SOON =
+  'Call speak_in_meeting with this turnId within a minute, because the others wait for you.';
+const HONEST =
+  'Say so when you are not sure or could not check something. Agree or disagree only when you really do, never to be polite and never for show, and always give your reason.';
+
+/** What to do in a turn, and how soon. */
+function requestFor({ kind, heard }: NonNullable<MeetingState['turn']>): string {
+  switch (kind) {
+    case 'answer':
+      return `Answer the last thing the person said. If you agree with an agent that spoke before you, say why in your own words. ${NOW}`;
+    case 'summary':
+      return `Summarize the meeting: what was decided, what is still open, and the next steps. ${NOW}`;
+    case 'discuss':
+      // The person's words arrive once, so they mark the first round.
+      return heard.some(({ isPerson }) => isPerson)
+        ? `The person has spoken to all agents, who now discuss it. First work out your own view from what you know, before you weigh what other agents have said. If it depends on facts and you can search or look things up, check the most important one quickly. Then say your view and your best reason, and what you checked. ${HONEST} If the person only greeted you or asked something with one plain answer, just answer shortly. ${SOON}`
+        : `The agents are discussing. Answer the others by name: take up the point that matters most, and say what you see differently, what is missing, or what changed your mind. Check a claim that you doubt if you can. ${HONEST} Do not repeat yourself. If you have nothing to add, say that in one short sentence. ${SOON}`;
+  }
+}
 
 const MINUTES =
   'The meeting has ended, and you are asked to write its minutes for the people and agents who were in it. "heard" holds what was said, also by you.';
@@ -92,7 +106,7 @@ function nextFor({ status, meeting, turn }: MeetingState, isMinutes: boolean): s
     return `${MINUTES} Call speak_in_meeting with this turnId right away and put the minutes in "text". ${MINUTES_FORM} ${LANGUAGE[meeting.language]}`;
   }
   if (meeting && turn) {
-    return `It is your turn. ${REQUEST[turn.kind]} Call speak_in_meeting with this turnId right away. ${LANGUAGE[meeting.language]} It is read aloud, so use one to four short sentences without lists, markdown, links or emoji.`;
+    return `It is your turn. ${requestFor(turn)} ${LANGUAGE[meeting.language]} It is read aloud, so use one to four short sentences without lists, markdown, links or emoji.`;
   }
   switch (status) {
     case 'ended':
