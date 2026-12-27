@@ -26,7 +26,7 @@ export default async function AgentsPage() {
   const { cards, agents, statusLoaded } = await getAgentOverview(session);
   return (
     <>
-      <Stage>
+      <Stage wide>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:mb-10">
           <div className="space-y-3">
             <h1 className="text-5xl leading-none font-bold tracking-tight md:text-6xl">Agents</h1>

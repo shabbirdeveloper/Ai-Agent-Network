@@ -1,16 +1,22 @@
-const BLOCK = 'animate-pulse rounded-2xl bg-muted motion-reduce:animate-none';
+import { Stage } from './stage';
 
-/** Shown in place of a page while the server gathers its data. */
+const PULSE = 'animate-pulse rounded-2xl motion-reduce:animate-none';
+
+/** Shown in place of a page while the server gathers its data. Shaped like the page to come. */
 export function PageLoading() {
   return (
-    <div role="status" className="space-y-6">
-      <span className="sr-only">Loading</span>
-      <div aria-hidden="true" className="space-y-3">
-        <div className={`${BLOCK} h-9 w-48`} />
-        <div className={`${BLOCK} h-5 w-full max-w-prose`} />
-      </div>
-      <div aria-hidden="true" className={`${BLOCK} h-56`} />
-      <div aria-hidden="true" className={`${BLOCK} h-40`} />
-    </div>
+    <>
+      <Stage>
+        <div role="status">
+          <span className="sr-only">Loading</span>
+          <div aria-hidden="true" className="space-y-4">
+            <div className={`${PULSE} h-11 w-56 bg-hub-foreground/10`} />
+            <div className={`${PULSE} h-5 w-full max-w-md bg-hub-foreground/10`} />
+          </div>
+        </div>
+      </Stage>
+      <div aria-hidden="true" className={`${PULSE} h-56 bg-muted`} />
+      <div aria-hidden="true" className={`${PULSE} h-40 bg-muted`} />
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import type { DependencyStatus } from '@platform/contracts';
 import type { Metadata } from 'next';
+import { PageHero } from '@/components/layout/page-hero';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getServiceStatuses } from '@/lib/platform-api';
@@ -24,10 +25,7 @@ export default async function StatusPage() {
   const services = await getServiceStatuses();
   return (
     <>
-      <div className="space-y-2">
-        <h1 className="text-4xl font-bold tracking-tight">System status</h1>
-        <p className="text-muted-foreground">Checked when you opened this page.</p>
-      </div>
+      <PageHero title="System status">Checked when you opened this page.</PageHero>
       <ul className="grid gap-4 lg:grid-cols-2">
         {services.map(({ name, description, readiness }) => (
           <li key={name}>
