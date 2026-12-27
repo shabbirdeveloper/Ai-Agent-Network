@@ -8,6 +8,7 @@ import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-
 import { AutoRefresh } from '@/components/connections/auto-refresh';
 import { STATE_LABELS } from '@/components/connections/labels';
 import { LocalTime } from '@/components/connections/local-time';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -104,6 +105,7 @@ export default async function AgentConnectionPage({
       <Alert role="alert">
         <AlertTitle>This agent could not be loaded</AlertTitle>
         <p>{describeFailure(error)}</p>
+        <RetryNotice />
       </Alert>
     );
   }

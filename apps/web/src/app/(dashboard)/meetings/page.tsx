@@ -2,6 +2,7 @@ import type { AgentLink, MeetingSummary } from '@platform/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LocalTime } from '@/components/connections/local-time';
+import { RetryNotice } from '@/components/connections/retry-notice';
 import { NewMeetingForm } from '@/components/meetings/new-meeting-form';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -100,6 +101,7 @@ export default async function MeetingsPage() {
         <Alert role="alert">
           <AlertTitle>Meetings could not be loaded</AlertTitle>
           <p>The API is not answering. Check System status, then reload this page.</p>
+          <RetryNotice />
         </Alert>
       ) : null}
     </>

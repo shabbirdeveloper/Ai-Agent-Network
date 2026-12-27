@@ -47,8 +47,8 @@ export function createPostgresDatabase(options: PostgresOptions): Database {
       const client = await pool.connect();
       let failure: Error | undefined;
       try {
-        await client.query('begin');
-        await client.query(`set local statement_timeout = '${STATEMENT_TIMEOUT}'`);
+        // One message instead of two: every trip to a hosted database adds to each request.
+        await client.query(`begin; set local statement_timeout = '${STATEMENT_TIMEOUT}'`);
         const result = await work({
           query: async (text, values) => ({
             rows: (await client.query(text, values)).rows as never,

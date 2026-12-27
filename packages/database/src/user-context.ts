@@ -16,10 +16,11 @@ export function withUser<T>(
   work: (tx: Queryable) => Promise<T>,
 ): Promise<T> {
   return database.transaction(async (tx) => {
-    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [
-      JSON.stringify({ ...user.claims, sub: user.id, role: 'authenticated' }),
-    ]);
-    await tx.query('set local role authenticated');
+    // Setting "role" this way is the same as "set local role", without a second trip.
+    await tx.query(
+      `select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`,
+      [JSON.stringify({ ...user.claims, sub: user.id, role: 'authenticated' })],
+    );
     return work(tx);
   });
 }
