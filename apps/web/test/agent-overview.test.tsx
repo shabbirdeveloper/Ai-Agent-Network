@@ -35,7 +35,7 @@ describe('agent overview', () => {
     answer({});
     const { cards } = await getAgentOverview({ state: 'preview' });
     expect(fetch).not.toHaveBeenCalled();
-    render(<AgentHub appName="Test" cards={cards} />);
+    render(<AgentHub appName="Test" appLogo={null} cards={cards} />);
     for (const name of ['Muse AI', 'Claude Duet', 'ChatGPT Dots']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
@@ -46,7 +46,7 @@ describe('agent overview', () => {
   it('shows connected only when the API reports a verified connection', async () => {
     answer({ connections: [connection] });
     const { cards } = await getAgentOverview(signedIn);
-    render(<AgentHub appName="Test" cards={cards} />);
+    render(<AgentHub appName="Test" appLogo={null} cards={cards} />);
     expect(badges()).toEqual(['Connected', 'Disconnected', 'Disconnected']);
     expect(screen.queryByText(/whether your own muse can connect/i)).not.toBeInTheDocument();
     expect(screen.getByText(/tasks you schedule in Muse/)).toBeInTheDocument();
@@ -73,7 +73,17 @@ describe('agent overview', () => {
   it('renders agent names as text, never as markup', async () => {
     answer({ connections: [{ ...connection, agentName: '<img src=x onerror=alert(1)>' }] });
     const { cards } = await getAgentOverview(signedIn);
-    const { container } = render(<AgentHub appName="Test" cards={cards} />);
+    const { container } = render(<AgentHub appName="Test" appLogo={null} cards={cards} />);
     expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('shows the configured logo, or the first letter of the name without one', () => {
+    const { container, rerender } = render(
+      <AgentHub appName="Relay" appLogo="/brand/logo.webp" cards={[]} />,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', '/brand/logo.webp');
+    rerender(<AgentHub appName="Relay" appLogo={null} cards={[]} />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('R')).toBeInTheDocument();
   });
 });

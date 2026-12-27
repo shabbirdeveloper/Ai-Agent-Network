@@ -1,22 +1,31 @@
 import type { AgentExchange, AgentLink, ConnectionStep } from '@platform/contracts';
-import { MUSE_PROVIDER, type MuseAuthMethod, type MuseOAuthDetails } from '@platform/muse';
+import {
+  MUSE_PROVIDER,
+  TEST_PROMPTS,
+  type MuseAuthMethod,
+  type MuseOAuthDetails,
+} from '@platform/muse';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { ActivityHistory, SecurityEvents } from '@/components/connections/agent-history';
-import { ConnectionLog } from '@/components/muse/connection-log';
-import { Exchange } from '@/components/muse/exchange';
-import { CredentialForm, DisconnectForm, RenameForm } from '@/components/muse/forms';
-import { LiveUpdates } from '@/components/muse/live-updates';
-import { StatusCard } from '@/components/muse/status-card';
-import { TryIt } from '@/components/muse/try-it';
+import { ConnectionLog } from '@/components/integrations/connection-log';
+import { Exchange } from '@/components/integrations/exchange';
+import { LiveUpdates } from '@/components/integrations/live-updates';
+import { ManageAgent } from '@/components/integrations/manage-agent';
+import { StatusCard } from '@/components/integrations/status-card';
+import { TryIt } from '@/components/integrations/try-it';
+import { isLiveAccess } from '@/components/integrations/wizard-steps';
+import { CredentialForm } from '@/components/muse/forms';
+import { museStatus } from '@/components/muse/status';
 import { ConnectionWizard } from '@/components/muse/wizard';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { describeFailure } from '@/lib/api-client';
 import { loadAgentAccess, loadAgentLinks, mcpEndpoint, type AgentAccess } from '@/lib/connections';
-import { loadConnectionSteps, loadExchange, loadMuseOAuthDetails } from '@/lib/muse';
+import { loadConnectionSteps, loadExchange } from '@/lib/integrations';
+import { loadMuseOAuthDetails } from '@/lib/muse';
 import { requireSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Muse connection' };
@@ -78,10 +87,8 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
 
   const now = new Date();
   const path = `/integrations/muse/${link.organizationId}/${link.agentId}`;
-  const isLive = (item: { revokedAt: string | null; expiresAt: string }) =>
-    !item.revokedAt && new Date(item.expiresAt) > now;
-  const liveToken = management?.access.credentials.some(isLive) ?? false;
-  const liveGrant = management?.access.grants.some(isLive) ?? false;
+  const liveToken = management?.access.credentials.some((item) => isLiveAccess(item, now)) ?? false;
+  const liveGrant = management?.access.grants.some((item) => isLiveAccess(item, now)) ?? false;
   const method: MuseAuthMethod = asked ?? (liveToken && !liveGrant ? 'token' : 'oauth');
   // The newest one decides, because replacing keeps its permissions.
   const canKeep = management?.access.credentials[0]?.revokedAt === null;
@@ -98,7 +105,7 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
         <p className="wrap-anywhere text-muted-foreground">Muse AI, {link.organizationName}</p>
         <LiveUpdates {...agent} />
       </div>
-      <StatusCard link={link} />
+      <StatusCard link={link} view={museStatus(link)} />
       {management ? (
         <ConnectionWizard
           agent={agent}
@@ -116,7 +123,12 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
       <Exchange agent={agent} agentName={link.agentName} exchange={exchange} scopes={link.scopes} />
       {management ? (
         <>
-          <TryIt scopes={link.scopes} />
+          <TryIt
+            name="Muse"
+            hint="Paste these into your Muse chat."
+            prompts={TEST_PROMPTS}
+            scopes={link.scopes}
+          />
           <ConnectionLog steps={management.steps} />
           <ActivityHistory
             path={path}
@@ -125,55 +137,29 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
             newest={before === null}
           />
           <SecurityEvents events={management.access.events} />
-          <section aria-labelledby="manage" className="space-y-3">
-            <h2 id="manage" className="text-xl font-semibold">
-              Manage this agent
-            </h2>
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              <Card className="min-w-0">
-                <CardHeader>
-                  <CardTitle>Name</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <RenameForm agent={agent} name={link.agentName} />
-                </CardContent>
-              </Card>
-              {canKeep ? (
-                <Card className="min-w-0">
-                  <CardHeader>
-                    <div>
-                      <CardTitle>Replace the access token</CardTitle>
-                      <CardDescription>
-                        Same permissions, new token. The old one stops working at once. To change
-                        permissions, use step 3 above.
-                      </CardDescription>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <CredentialForm agent={agent} keepPermissions />
-                  </CardContent>
-                </Card>
-              ) : null}
+          <ManageAgent
+            agent={agent}
+            name={link.agentName}
+            hasAccess={liveToken || liveGrant}
+            removal="Remove the connector in Muse too, under Settings, Connectors."
+          >
+            {canKeep ? (
               <Card className="min-w-0">
                 <CardHeader>
                   <div>
-                    <CardTitle>Disconnect</CardTitle>
+                    <CardTitle>Replace the access token</CardTitle>
                     <CardDescription>
-                      Ends every sign-in and token at once. The history stays. Remove the connector
-                      in Muse too, under Settings, Connectors.
+                      Same permissions, new token. The old one stops working at once. To change
+                      permissions, use step 3 above.
                     </CardDescription>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  {liveToken || liveGrant ? (
-                    <DisconnectForm agent={agent} name={link.agentName} />
-                  ) : (
-                    <p className="text-sm">Nothing is connected.</p>
-                  )}
+                  <CredentialForm agent={agent} keepPermissions />
                 </CardContent>
               </Card>
-            </div>
-          </section>
+            ) : null}
+          </ManageAgent>
         </>
       ) : (
         <p className="text-sm">

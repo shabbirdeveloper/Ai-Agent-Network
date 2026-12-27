@@ -9,6 +9,7 @@
       "env": [
         "APP_ENV",
         "APP_NAME",
+        "APP_LOGO",
         "SUPABASE_URL",
         "SUPABASE_PUBLISHABLE_KEY",
         "API_URL",

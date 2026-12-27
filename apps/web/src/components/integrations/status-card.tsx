@@ -1,6 +1,5 @@
-import { isSimulatedClient, type AgentLink } from '@platform/contracts';
-import { museState, nextStep } from '@platform/muse';
-import { STATE_LABELS } from '@/components/connections/labels';
+import type { AgentLink } from '@platform/contracts';
+import type { ReactNode } from 'react';
 import { LocalTime } from '@/components/connections/local-time';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -8,35 +7,36 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 const when = (at: string | null | undefined) => (at ? <LocalTime at={at} /> : 'None yet');
 
-/** States what was recorded about a Muse agent, and what to do next. */
-export function StatusCard({ link }: { link: AgentLink }) {
-  const state = museState(link);
-  const { label, variant, meaning } = STATE_LABELS[state];
-  const simulated = isSimulatedClient(link.clientName);
+export interface StatusView {
+  label: string;
+  variant: 'neutral' | 'open' | 'live';
+  meaning: string;
+  /** Says who is really connected when it is not the provider. */
+  notice: { title: string; text: ReactNode } | null;
+  /** What to do next, or null when nothing is needed. */
+  advice: string | null;
+}
+
+/** States what was recorded about an agent, and what to do next. */
+export function StatusCard({ link, view }: { link: AgentLink; view: StatusView }) {
+  const { label, variant, meaning, notice, advice } = view;
   return (
     <Card>
       <CardHeader>
         <div>
           <CardTitle>Connection status</CardTitle>
-          <CardDescription>
-            {state === 'pending_verification' ? 'It has not completed a ping yet.' : meaning}
-          </CardDescription>
+          <CardDescription>{meaning}</CardDescription>
         </div>
-        <Badge variant={simulated ? 'neutral' : variant}>
-          {simulated ? `Simulated: ${label.toLowerCase()}` : label}
-        </Badge>
+        <Badge variant={variant}>{label}</Badge>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        {simulated ? (
+        {notice ? (
           <Alert role="note">
-            <AlertTitle>This is a test client, not Muse</AlertTitle>
-            <p>
-              The connected client calls itself <code>{link.clientName}</code>. It is part of this
-              project’s own tests.
-            </p>
+            <AlertTitle>{notice.title}</AlertTitle>
+            <p>{notice.text}</p>
           </Alert>
         ) : null}
-        <p className="empty:hidden">{nextStep(link)}</p>
+        <p className="empty:hidden">{advice}</p>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="font-medium">Verified by ping</dt>

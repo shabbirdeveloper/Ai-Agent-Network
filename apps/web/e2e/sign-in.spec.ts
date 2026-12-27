@@ -6,6 +6,8 @@ for (const path of [
   '/agents',
   '/connections',
   '/integrations/muse',
+  '/integrations/claude',
+  '/integrations/chatgpt',
   '/status',
   '/does-not-exist',
 ]) {

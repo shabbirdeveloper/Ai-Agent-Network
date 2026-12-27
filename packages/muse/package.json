@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@platform/contracts": "workspace:*",
+    "@platform/integration": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

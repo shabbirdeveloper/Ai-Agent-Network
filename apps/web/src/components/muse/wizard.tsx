@@ -16,47 +16,20 @@ import {
   type MuseAuthMethod,
   type MuseOAuthDetails,
 } from '@platform/muse';
-import { Circle, CircleCheck } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { LocalTime } from '@/components/connections/local-time';
+import { CopyBlock } from '@/components/integrations/copy-block';
+import {
+  SignalList,
+  Step,
+  connectionSignals,
+  isLiveAccess,
+} from '@/components/integrations/wizard-steps';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import type { AgentReference } from '@/lib/connections';
 import { cn } from '@/lib/utils';
-import { CopyBlock } from './copy-block';
 import { CredentialForm } from './forms';
-import { StepDetails } from './step-details';
-
-interface StepProps {
-  number: number;
-  title: string;
-  done: boolean;
-  current: boolean;
-  children: ReactNode;
-}
-
-function Step({ number, title, done, current, children }: StepProps) {
-  return (
-    <li aria-current={current ? 'step' : undefined}>
-      <StepDetails
-        current={current}
-        summary={
-          <>
-            <span className="min-w-0 flex-1 font-medium wrap-anywhere">
-              {number}. {title}
-            </span>
-            {done ? <Badge variant="live">Done</Badge> : null}
-            {current ? <Badge variant="open">Now</Badge> : null}
-          </>
-        }
-      >
-        {children}
-      </StepDetails>
-    </li>
-  );
-}
 
 const METHODS = Object.keys(MUSE_AUTH_METHODS) as MuseAuthMethod[];
 
@@ -106,30 +79,6 @@ const ToolList = () => (
 
 const always = MUSE_ALWAYS.map((scope) => `“${SCOPE_LABELS[scope]}”`).join(' and ');
 
-function SignalList({ signals }: { signals: { label: string; at: string | null }[] }) {
-  return (
-    <ul className="space-y-2">
-      {signals.map(({ label, at }) => {
-        const Icon = at ? CircleCheck : Circle;
-        return (
-          <li key={label} className="flex gap-2">
-            <Icon
-              aria-hidden="true"
-              className={cn(
-                'mt-0.5 size-4 shrink-0',
-                at ? 'text-line-live-text' : 'text-muted-foreground',
-              )}
-            />
-            <span>
-              {label}: {at ? <LocalTime at={at} /> : 'waiting'}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 interface WizardProps {
   agent: AgentReference;
   link: AgentLink;
@@ -156,13 +105,10 @@ export function ConnectionWizard({
   steps,
   now,
 }: WizardProps) {
-  const isLive = (access: { revokedAt: string | null; expiresAt: string }) =>
-    !access.revokedAt && new Date(access.expiresAt) > now;
-  const live = (method === 'oauth' ? grants : credentials).filter(isLive);
-  const liveIds = new Set(live.map(({ id }) => id));
-  const reached = (step: ConnectionStep['step']) =>
-    steps.find((entry) => entry.step === step && liveIds.has(entry.credentialId))?.firstAt ?? null;
-  const signedInAt = live.find(({ lastUsedAt }) => lastUsedAt)?.lastUsedAt ?? null;
+  const live = (method === 'oauth' ? grants : credentials).filter((access) =>
+    isLiveAccess(access, now),
+  );
+  const { signedInAt, signals } = connectionSignals(live, steps, link.pingVerifiedAt);
 
   const problem = endpointProblem(endpoint);
   const hasAccess = live.length > 0;
@@ -282,14 +228,7 @@ export function ConnectionWizard({
           </Step>
           <Step {...step(6, verified)} title="Wait for Muse to call">
             <p>These fill in when the server receives real calls from the connected client.</p>
-            <SignalList
-              signals={[
-                { label: 'Access used', at: signedInAt },
-                { label: 'MCP session opened', at: reached('initialized') },
-                { label: 'Tools listed', at: reached('tools_listed') },
-                { label: 'Ping completed', at: link.pingVerifiedAt },
-              ]}
-            />
+            <SignalList signals={signals} />
           </Step>
           <Step {...step(7, verified)} title="Verified">
             {verified && link.pingVerifiedAt ? (

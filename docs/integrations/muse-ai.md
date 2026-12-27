@@ -30,16 +30,16 @@ Muse calls our MCP server. We found no documented way to call Muse, so the platf
 
 ## How it is built
 
-| Part                                                                 | Where                                                                            |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Adapter: tools, permissions, evidence, texts, verification rule      | `packages/muse`                                                                  |
-| Provider name and sign-in addresses                                  | `packages/contracts/src/providers.ts`                                            |
-| Muse access tokens and Client ID details                             | `apps/api/src/routes/muse.ts`                                                    |
-| Rename, disconnect, messages, tasks, connection steps (any provider) | `apps/api/src/routes/agents.ts`                                                  |
-| Recording of connection steps                                        | `apps/mcp/src/connection-steps.ts`                                               |
-| Pages and wizard                                                     | `apps/web/src/app/(dashboard)/integrations/muse`, `apps/web/src/components/muse` |
-| Live updates                                                         | `apps/web/src/app/api/live`, `apps/web/src/lib/live.ts`                          |
-| Tables, functions, limits                                            | `supabase/migrations/20261228000100_provider_connections.sql`                    |
+| Part                                                                 | Where                                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Adapter: tools, permissions, evidence, texts, verification rule      | `packages/muse`                                                                                                             |
+| Provider name and sign-in addresses                                  | `packages/contracts/src/providers.ts`                                                                                       |
+| Muse access tokens and Client ID details                             | `apps/api/src/routes/muse.ts`                                                                                               |
+| Rename, disconnect, messages, tasks, connection steps (any provider) | `apps/api/src/routes/agents.ts`                                                                                             |
+| Recording of connection steps                                        | `apps/mcp/src/connection-steps.ts`                                                                                          |
+| Pages and wizard                                                     | `apps/web/src/app/(dashboard)/integrations/muse`, `apps/web/src/components/muse`, shared parts in `components/integrations` |
+| Live updates                                                         | `apps/web/src/app/api/live`, `apps/web/src/lib/live.ts`                                                                     |
+| Tables, functions, limits                                            | `supabase/migrations/20261228000100_provider_connections.sql`                                                               |
 
 ## When Muse counts as verified
 

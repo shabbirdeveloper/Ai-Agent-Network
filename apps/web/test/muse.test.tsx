@@ -2,26 +2,27 @@ import type { AgentExchange, AgentGrant, AgentLink, ConnectionStep } from '@plat
 import type { MuseAuthMethod } from '@platform/muse';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  issueMuseCredentialAction,
-  postMessageAction,
-} from '@/app/(dashboard)/integrations/muse/actions';
-import { CopyBlock } from '@/components/muse/copy-block';
-import { Exchange } from '@/components/muse/exchange';
+import { postMessageAction } from '@/app/(dashboard)/integrations/actions';
+import { issueMuseCredentialAction } from '@/app/(dashboard)/integrations/muse/actions';
+import { CopyBlock } from '@/components/integrations/copy-block';
+import { Exchange } from '@/components/integrations/exchange';
+import { StatusCard } from '@/components/integrations/status-card';
+import { StepDetails } from '@/components/integrations/step-details';
 import { CredentialForm } from '@/components/muse/forms';
-import { StatusCard } from '@/components/muse/status-card';
-import { StepDetails } from '@/components/muse/step-details';
+import { museStatus } from '@/components/muse/status';
 import { ConnectionWizard } from '@/components/muse/wizard';
 import { liveStream, type LiveSession } from '@/lib/live';
 import { getAgentOverview } from '@/lib/platform-api';
 
-vi.mock('@/app/(dashboard)/integrations/muse/actions', () => ({
+vi.mock('@/app/(dashboard)/integrations/actions', () => ({
   createTaskAction: vi.fn(),
-  disconnectMuseAction: vi.fn(),
-  issueMuseCredentialAction: vi.fn(),
+  disconnectAgentAction: vi.fn(),
   postMessageAction: vi.fn(),
-  registerMuseAction: vi.fn(),
-  renameMuseAction: vi.fn(),
+  registerAgentAction: vi.fn(),
+  renameAgentAction: vi.fn(),
+}));
+vi.mock('@/app/(dashboard)/integrations/muse/actions', () => ({
+  issueMuseCredentialAction: vi.fn(),
 }));
 
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -59,20 +60,22 @@ afterEach(() => {
 });
 
 describe('status', () => {
+  const show = (shown: AgentLink) => render(<StatusCard link={shown} view={museStatus(shown)} />);
+
   it('is not verified by a sign-in alone', () => {
-    render(<StatusCard link={used} />);
+    show(used);
     expect(screen.getByText('Pending verification')).toBeVisible();
     expect(screen.queryByText('Recently active')).toBeNull();
   });
 
   it('is verified after a ping', () => {
-    render(<StatusCard link={{ ...used, pingVerifiedAt: AT }} />);
+    show({ ...used, pingVerifiedAt: AT });
     expect(screen.getByText('Recently active')).toBeVisible();
     expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('labels a test client as simulated', () => {
-    render(<StatusCard link={{ ...used, pingVerifiedAt: AT, clientName: 'mock-mcp-client' }} />);
+    show({ ...used, pingVerifiedAt: AT, clientName: 'mock-mcp-client' });
     expect(screen.getByText('Simulated: recently active')).toBeVisible();
     expect(screen.getByRole('note')).toHaveTextContent('This is a test client, not Muse');
   });

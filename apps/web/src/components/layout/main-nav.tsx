@@ -9,6 +9,8 @@ const ITEMS = [
   { href: '/agents', label: 'Agents', icon: Unplug },
   { href: '/connections', label: 'Connections', icon: Cable },
   { href: '/integrations/muse', label: 'Muse AI', icon: PlugZap },
+  { href: '/integrations/claude', label: 'Claude', icon: PlugZap },
+  { href: '/integrations/chatgpt', label: 'ChatGPT', icon: PlugZap },
   { href: '/status', label: 'System status', icon: Activity },
 ] as const;
 
