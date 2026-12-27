@@ -1,4 +1,9 @@
-import type { CreateMeetingInput, MeetingAction, MeetingSummary } from '@platform/contracts';
+import type {
+  AgentProvider,
+  CreateMeetingInput,
+  MeetingAction,
+  MeetingSummary,
+} from '@platform/contracts';
 import type { Database, Queryable } from './database.js';
 import { ToolRefusal, type CallerProof } from './tool-calls.js';
 
@@ -48,6 +53,21 @@ export async function readMeeting(
     [organizationId, meetingId, afterSequence],
   );
   return rows[0]?.meeting ?? null;
+}
+
+/** What the agents of one provider keep from their latest meetings, in all organizations of the caller. */
+export async function listMeetingMemory(tx: Queryable, provider: AgentProvider): Promise<unknown> {
+  const { rows } = await tx.query<{ memory: unknown }>(
+    'select private.list_meeting_memory($1) as memory',
+    [provider],
+  );
+  return rows[0]?.memory ?? [];
+}
+
+/** The newest meeting that has ended, with its minutes. Null when there is none. */
+export async function readLastMinutes(tx: Queryable): Promise<unknown> {
+  const { rows } = await tx.query<{ last: unknown }>('select private.read_last_minutes() as last');
+  return rows[0]?.last ?? null;
 }
 
 /** Returns how many agents got a turn, or null when the meeting is over or does not exist. */

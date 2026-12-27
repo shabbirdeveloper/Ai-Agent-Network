@@ -1,30 +1,34 @@
-import type { AgentLink, MeetingSummary } from '@platform/contracts';
+import type { AgentLink, MeetingSummary, MinutesOfMeeting } from '@platform/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProviderLogo } from '@/components/agents/provider-logo';
 import { LocalTime } from '@/components/connections/local-time';
 import { RetryNotice } from '@/components/connections/retry-notice';
 import { PageHero } from '@/components/layout/page-hero';
+import { LastMinutes } from '@/components/meetings/last-minutes';
 import { NewMeetingForm } from '@/components/meetings/new-meeting-form';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { loadAgentLinks } from '@/lib/connections';
-import { loadMeetings } from '@/lib/meetings';
+import { loadLastMinutes, loadMeetings, type Extra } from '@/lib/meetings';
 import { requireSession, type Session } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Meetings' };
 
-async function load(
-  session: Session,
-): Promise<{ links: AgentLink[]; meetings: MeetingSummary[] } | null> {
+async function load(session: Session): Promise<{
+  links: AgentLink[];
+  meetings: MeetingSummary[];
+  last: Extra<MinutesOfMeeting | null>;
+} | null> {
   if (session.state !== 'signed_in') return null;
   try {
-    const [links, meetings] = await Promise.all([
+    const [links, meetings, last] = await Promise.all([
       loadAgentLinks(session.accessToken),
       loadMeetings(session.accessToken),
+      loadLastMinutes(session.accessToken),
     ]);
-    return { links, meetings };
+    return { links, meetings, last };
   } catch (error) {
     console.error('Could not load meetings', error);
     return null;
@@ -121,6 +125,7 @@ export default async function MeetingsPage() {
               />
             </CardContent>
           </Card>
+          <LastMinutes last={data.last} />
           <section aria-labelledby="meetings" className="space-y-3">
             <h2 id="meetings" className="text-xl font-semibold">
               Your meetings

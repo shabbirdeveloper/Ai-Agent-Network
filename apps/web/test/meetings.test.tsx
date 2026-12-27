@@ -1,7 +1,9 @@
-import type { Meeting, MeetingEntry } from '@platform/contracts';
+import type { Meeting, MeetingEntry, MeetingMemory } from '@platform/contracts';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actInMeetingAction, endMeetingAction } from '@/app/(dashboard)/meetings/actions';
+import { LastMinutes } from '@/components/meetings/last-minutes';
+import { MeetingMemorySection } from '@/components/meetings/meeting-memory';
 import { MeetingRoom } from '@/components/meetings/meeting-room';
 import { splitForSpeech, voicesFor } from '@/lib/speech/speaker';
 
@@ -32,6 +34,7 @@ const meeting: Meeting = {
   live: true,
   createdAt: '2026-12-27T09:00:00Z',
   canSpeak: true,
+  minutesBy: null,
   participants: [
     { ...participant, agentId: MUSE, name: 'My Muse' },
     {
@@ -56,6 +59,7 @@ const entry = (sequence: number, body: string): MeetingEntry => ({
   body,
   createdAt: '2026-12-27T09:01:00Z',
   kind: 'answer',
+  isMinutes: false,
   answerMs: 5_400,
 });
 
@@ -314,10 +318,95 @@ describe('meeting room', () => {
     expect(screen.queryByRole('button', { name: 'End' })).toBeNull();
   });
 
+  it('waits for the minutes after the end and shows them without reading them aloud', async () => {
+    render(
+      <MeetingRoom
+        initial={{ ...meeting, entries: [entry(1, 'Orbit.')] }}
+        withoutPermission={[]}
+      />,
+    );
+    answerWith({ live: false, minutesBy: 'My Muse' });
+    await passes(3_100);
+    expect(screen.getByText(/My Muse is writing the minutes/)).toBeVisible();
+    answerWith({
+      live: false,
+      entries: [{ ...entry(2, 'Decided: Orbit.'), kind: 'summary', isMinutes: true }],
+    });
+    await passes(3_100);
+    const minutes = within(screen.getByRole('region', { name: 'Minutes' }));
+    expect(minutes.getByText('Decided: Orbit.')).toBeVisible();
+    expect(minutes.getByText('Written by My Muse')).toBeVisible();
+    expect(synthesis.spoken).toEqual([]);
+    const requests = vi.mocked(fetch).mock.calls.length;
+    await passes(10_000);
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(requests);
+  });
+
+  it('never presents a summary or nothing as minutes', () => {
+    const ended = { ...meeting, live: false };
+    const summary = { ...entry(1, 'So far: Orbit.'), kind: 'summary' as const };
+    const { rerender } = render(
+      <MeetingRoom key="a" initial={{ ...ended, entries: [summary] }} withoutPermission={[]} />,
+    );
+    expect(screen.getByText('Summary by My Muse, asked for during the meeting')).toBeVisible();
+    rerender(
+      <MeetingRoom
+        key="b"
+        initial={{ ...ended, entries: [entry(1, 'Orbit.')] }}
+        withoutPermission={[]}
+      />,
+    );
+    expect(screen.getByText(/No minutes. No agent stayed/)).toBeVisible();
+  });
+
   it('offers no controls once the meeting has ended', () => {
     render(<MeetingRoom initial={{ ...meeting, live: false }} withoutPermission={[]} />);
     expect(screen.getByText('Ended')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Speak' })).toBeNull();
     expect(screen.queryByLabelText('Or type')).toBeNull();
+  });
+});
+
+describe('what is kept from meetings', () => {
+  const memory: MeetingMemory = {
+    meetingId: meeting.id,
+    organizationId: ORGANIZATION,
+    topic: 'Naam',
+    language: 'en-US',
+    createdAt: meeting.createdAt,
+    agentId: MUSE,
+    agentName: 'My Muse',
+    minutes: null,
+    minutesBy: null,
+    statementCount: 31,
+    statements: [{ id: meeting.id, body: '<b>Orbit</b>', createdAt: meeting.createdAt }],
+  };
+
+  it('shows the words of an agent as plain text and says when some are left out', () => {
+    render(<MeetingMemorySection name="Muse" memory={{ ok: true, value: [memory] }} />);
+    expect(screen.getByText('<b>Orbit</b>')).toBeVisible();
+    expect(screen.getByText(/The last 1. The rest is in the meeting/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Open the whole meeting' })).toHaveAttribute(
+      'href',
+      `/meetings/${ORGANIZATION}/${meeting.id}`,
+    );
+  });
+
+  it('tells an empty memory from one that could not be loaded', () => {
+    const { rerender } = render(
+      <MeetingMemorySection name="Muse" memory={{ ok: true, value: [] }} />,
+    );
+    expect(screen.getByText(/Nothing yet/)).toBeVisible();
+    rerender(<MeetingMemorySection name="Muse" memory={{ ok: false }} />);
+    expect(screen.getByText(/could not be loaded/)).toBeVisible();
+  });
+
+  it('shows the last minutes, and nothing before the first meeting', () => {
+    const { container, rerender } = render(<LastMinutes last={{ ok: true, value: null }} />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<LastMinutes last={{ ok: true, value: { ...memory, minutesBy: 'My Muse' } }} />);
+    expect(screen.getByText(/My Muse is writing the minutes/)).toBeVisible();
+    rerender(<LastMinutes last={{ ok: false }} />);
+    expect(screen.getByText(/could not be loaded/)).toBeVisible();
   });
 });

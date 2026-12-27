@@ -1,4 +1,10 @@
-import type { MeetingLanguage, MeetingParticipant, ParticipantState } from '@platform/contracts';
+import type {
+  Meeting,
+  MeetingLanguage,
+  MeetingMinutes,
+  MeetingParticipant,
+  ParticipantState,
+} from '@platform/contracts';
 
 export const LANGUAGE_NAMES: Readonly<Record<MeetingLanguage, string>> = {
   'ur-PK': 'Urdu',
@@ -21,6 +27,21 @@ export const isAbsent = ({ state }: MeetingParticipant) =>
   state === 'not_joined' || state === 'gone';
 
 export const seconds = (milliseconds: number) => `${(milliseconds / 1_000).toFixed(1)} s`;
+
+/** The same choice as on the other pages: the minutes, or else the last summary. */
+export function minutesOf({ entries, participants }: Meeting): MeetingMinutes | null {
+  const entry =
+    entries.findLast(({ isMinutes }) => isMinutes) ??
+    entries.findLast(({ kind }) => kind === 'summary');
+  if (!entry) return null;
+  return {
+    body: entry.body,
+    author: entry.speaker,
+    provider: participants.find(({ agentId }) => agentId === entry.agentId)?.provider ?? null,
+    atEnd: entry.isMinutes,
+    createdAt: entry.createdAt,
+  };
+}
 
 /** What was measured about an agent in this meeting. */
 export function describeStay({

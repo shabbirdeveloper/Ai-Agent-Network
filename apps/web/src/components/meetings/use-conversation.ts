@@ -43,9 +43,10 @@ export function useConversation(initial: Meeting) {
 
   const readEntries = (entries: MeetingEntry[]) => {
     if (!readAloud) return;
-    for (const { fromAgent, agentId, body } of entries) {
+    for (const { fromAgent, agentId, body, isMinutes } of entries) {
       const voice = agentId ? voiceOf(agentId) : undefined;
-      if (!fromAgent || !agentId || !voice) continue;
+      // Minutes are there to read. The person has already left the conversation.
+      if (!fromAgent || !agentId || !voice || isMinutes) continue;
       // Otherwise the microphone would hear the agent and send its words as the person's.
       microphone.cancel();
       const pitch = 1 - Math.floor(positionOf(agentId) / voices.length) * 0.2;

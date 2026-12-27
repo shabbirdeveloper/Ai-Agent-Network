@@ -33,7 +33,7 @@ export function Transcript({ entries, participants, language, heard }: Transcrip
         <p className="text-sm text-muted-foreground">Nothing has been said yet.</p>
       ) : null}
       <ul className="space-y-4">
-        {entries.map(({ id, fromAgent, agentId, speaker, body, kind, answerMs }) => {
+        {entries.map(({ id, fromAgent, agentId, speaker, body, kind, answerMs, isMinutes }) => {
           const provider = providerOf(agentId);
           return (
             <li key={id} className={cn('flex flex-col gap-1', !fromAgent && 'items-end')}>
@@ -47,7 +47,11 @@ export function Transcript({ entries, participants, language, heard }: Transcrip
                   {speaker ?? (fromAgent ? 'A former agent' : 'You')}
                 </span>
                 {answerMs === null ? null : <span>after {seconds(answerMs)}</span>}
-                {kind === 'summary' ? <Badge>Summary</Badge> : null}
+                {isMinutes ? (
+                  <Badge>Minutes</Badge>
+                ) : kind === 'summary' ? (
+                  <Badge>Summary</Badge>
+                ) : null}
               </p>
               <p
                 dir="auto"

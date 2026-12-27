@@ -1,7 +1,13 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { meetingSchema, type AgentScope, type MeetingAction } from '@platform/contracts';
+import {
+  meetingMemorySchema,
+  meetingSchema,
+  minutesOfMeetingSchema,
+  type AgentScope,
+  type MeetingAction,
+} from '@platform/contracts';
 import {
   actInMeeting,
   authenticateAgent,
@@ -10,7 +16,9 @@ import {
   createOrganization,
   endMeeting,
   issueCredential,
+  listMeetingMemory,
   listMeetings,
+  readLastMinutes,
   readMeeting,
   revokeCredential,
   withUser,
@@ -222,6 +230,11 @@ describe('a meeting', () => {
     expect((await read(meetingId, last)).entries).toEqual([]);
 
     await as(ALICE, (tx) => endMeeting(tx, organizationId, meetingId));
+    // Muse was still thinking, so it is asked for the minutes first and Claude is not needed.
+    expect((await read(meetingId)).minutesBy).toBe('Muse');
+    const late = await call(muse, 'wait_for_turn', { meetingId });
+    expect(late.next).toContain('write its minutes');
+    await call(muse, 'speak_in_meeting', { turnId: late.turn?.id, text: 'Decided: Orbit.' });
     expect(await claudeNext).toMatchObject({ status: 'ended', turn: null });
     expect(await say(meetingId, 'Hello?')).toBeNull();
   }, 20_000);
@@ -309,7 +322,15 @@ describe('a meeting', () => {
     expect(entries).toHaveLength(4);
     expect(participants.every(({ waitingTurn }) => waitingTurn === null)).toBe(true);
     await as(ALICE, (tx) => endMeeting(tx, organizationId, meetingId));
-    expect((await Promise.all(calls)).map(({ status }) => status)).toEqual(['ended', 'ended']);
+    const [first] = pair;
+    const minutes = await calls[0];
+    if (!first) throw new Error('missing agent');
+    expect(minutes?.turn?.heard).toHaveLength(4);
+    expect(
+      (await call(first, 'speak_in_meeting', { turnId: minutes?.turn?.id, text: 'Minutes' }))
+        .status,
+    ).toBe('ended');
+    expect((await calls[1])?.status).toBe('ended');
   }, 25_000);
 
   it('ends by itself when nobody speaks', async () => {
@@ -324,6 +345,174 @@ describe('a meeting', () => {
     expect((await waits).status).toBe('ended');
     expect((await read(meetingId)).live).toBe(false);
   }, 20_000);
+});
+
+/** Joins, answers one question and waits again. */
+async function answerOnce(meetingId: string, member: TestAgent, question: string, text: string) {
+  const waits = call(member, 'wait_for_turn', { meetingId });
+  await joined(meetingId, member);
+  await say(meetingId, question, member.id);
+  const answer = await waits;
+  const next = call(member, 'speak_in_meeting', { turnId: answer.turn?.id, text });
+  await joined(meetingId, member);
+  return { answer, next };
+}
+const end = (meetingId: string) => as(ALICE, (tx) => endMeeting(tx, organizationId, meetingId));
+const memoryOf = async (userId: string, agentId: string) =>
+  meetingMemorySchema
+    .array()
+    .parse(await as(userId, (tx) => listMeetingMemory(tx, 'meta_muse')))
+    .filter((memory) => memory.agentId === agentId);
+const lastMinutes = async (userId: string) =>
+  minutesOfMeetingSchema.nullable().parse(await as(userId, readLastMinutes));
+
+describe('minutes and memory', () => {
+  it('asks a present agent for the minutes and gives them back in its next meeting', async () => {
+    const muse = await agent(ALICE, organizationId, 'Keeper');
+    const meetingId = await start([muse]);
+    const { answer, next } = await answerOnce(meetingId, muse, 'Which name?', 'Orbit.');
+    expect(answer.turn?.heard.map(({ text }) => text)).toEqual(['Which name?']);
+    await end(meetingId);
+
+    const asked = await next;
+    // Looks like a summary to clients that know the tools from before.
+    expect(asked).toMatchObject({ status: 'your_turn', turn: { kind: 'summary' } });
+    expect(asked.next).toContain('invent nothing');
+    expect(asked.turn?.heard.map(({ speaker, text }) => [speaker, text])).toEqual([
+      ['Person', 'Which name?'],
+      ['Keeper', 'Orbit.'],
+    ]);
+    expect(await lastMinutes(ALICE)).toMatchObject({
+      meetingId,
+      minutes: null,
+      minutesBy: 'Keeper',
+    });
+    const spoken = { turnId: asked.turn?.id, text: 'Decided: Orbit.' };
+    expect((await call(muse, 'speak_in_meeting', spoken)).status).toBe('ended');
+    // Written once, also when the call is repeated.
+    await call(muse, 'speak_in_meeting', { ...spoken, text: 'Something else' });
+
+    const meeting = await read(meetingId);
+    expect(meeting).toMatchObject({ live: false, minutesBy: null });
+    expect(meeting.participants[0]).toMatchObject({ answers: 1, missed: 0 });
+    expect(meeting.entries.map(({ body, isMinutes }) => [body, isMinutes])).toEqual([
+      ['Which name?', false],
+      ['Orbit.', false],
+      ['Decided: Orbit.', true],
+    ]);
+    const minutes = { body: 'Decided: Orbit.', author: 'Keeper', atEnd: true };
+    expect(await lastMinutes(ALICE)).toMatchObject({ meetingId, minutes });
+    expect(await memoryOf(ALICE, muse.id)).toMatchObject([
+      { meetingId, minutes, statementCount: 1, statements: [{ body: 'Orbit.' }] },
+    ]);
+
+    const secondId = await start([muse]);
+    const second = await answerOnce(secondId, muse, 'What did we decide?', 'Orbit, as before.');
+    const [saved, question] = second.answer.turn?.heard ?? [];
+    expect(saved).toMatchObject({ speaker: 'Saved from an earlier meeting', isPerson: false });
+    expect(saved?.text).toContain('Minutes, written by Keeper:\nDecided: Orbit.');
+    expect(saved?.text).toContain('- Orbit.');
+    expect(question?.text).toBe('What did we decide?');
+    // Memory comes once in each meeting.
+    await say(secondId, 'Sure?');
+    expect((await second.next).turn?.heard.map(({ text }) => text)).toEqual(['Sure?']);
+  }, 30_000);
+
+  it('gives memory only to an agent that was there, and to nobody outside', async () => {
+    const [present, absent, outsider] = [
+      await agent(ALICE, organizationId, 'Present'),
+      await agent(ALICE, organizationId, 'Absent'),
+      await agent(BOB, otherOrganizationId, 'Foreign'),
+    ];
+    const meetingId = await start([present, absent]);
+    const { next } = await answerOnce(meetingId, present, 'Code word?', 'Falcon.');
+    await end(meetingId);
+    const asked = await next;
+    await call(present, 'speak_in_meeting', { turnId: asked.turn?.id, text: 'Falcon it is.' });
+
+    const secondId = await start([absent]);
+    const second = await answerOnce(secondId, absent, 'What was it?', 'I was not there.');
+    expect(JSON.stringify(second.answer)).not.toContain('Falcon');
+    expect(await memoryOf(ALICE, absent.id)).toMatchObject([{ meetingId: secondId }]);
+    expect(await memoryOf(BOB, present.id)).toEqual([]);
+    expect(await lastMinutes(BOB)).toBeNull();
+    expect(
+      (await call(outsider, 'speak_in_meeting', { turnId: asked.turn?.id, text: 'Hi' })).failed,
+    ).toBe('turn_not_found');
+  }, 30_000);
+
+  it('asks the next agent when the first has left, and shows none when all have', async () => {
+    const [leaver, stayer] = [
+      await agent(ALICE, organizationId, 'Leaves'),
+      await agent(ALICE, organizationId, 'Stays'),
+    ];
+    const meetingId = await start([leaver, stayer]);
+    const stays = call(stayer, 'wait_for_turn', { meetingId });
+    await joined(meetingId, stayer);
+    const { next } = await answerOnce(meetingId, leaver, 'Hello?', 'Hello.');
+    await end(meetingId);
+    expect((await next).turn?.kind).toBe('summary');
+    const passes = () =>
+      test.admin.query(
+        `update public.meeting_turns set delivered_at = now() - interval '3 minutes'
+         where meeting_id = $1 and status = 'open' and is_minutes`,
+        [meetingId],
+      );
+    await passes();
+    const second = await stays;
+    expect(second.next).toContain('write its minutes');
+    expect((await read(meetingId)).minutesBy).toBe('Stays');
+    await passes();
+    expect(await read(meetingId)).toMatchObject({ minutesBy: null });
+    expect(await lastMinutes(ALICE)).toMatchObject({ meetingId, minutes: null, minutesBy: null });
+  }, 30_000);
+
+  it('keeps an answer that was under way when the meeting ended', async () => {
+    const muse = await agent(ALICE, organizationId, 'Thinker');
+    const meetingId = await start([muse]);
+    const waits = call(muse, 'wait_for_turn', { meetingId });
+    await joined(meetingId, muse);
+    await say(meetingId, 'And?');
+    const { turn } = await waits;
+    await end(meetingId);
+    const asked = await call(muse, 'speak_in_meeting', { turnId: turn?.id, text: 'Late.' });
+    // Nothing had been said by an agent, so there is nothing to write minutes about.
+    expect(asked.failed).toBe('meeting_ended');
+
+    const secondId = await start([muse]);
+    const { next } = await answerOnce(secondId, muse, 'One?', 'First.');
+    await say(secondId, 'Two?');
+    const thinking = await next;
+    await end(secondId);
+    const last = await call(muse, 'speak_in_meeting', {
+      turnId: thinking.turn?.id,
+      text: 'Second.',
+    });
+    expect(last.next).toContain('write its minutes');
+    expect(last.turn?.heard.map(({ text }) => text)).toEqual(['One?', 'First.', 'Two?', 'Second.']);
+  }, 30_000);
+
+  it('also asks when a meeting ends by itself, but not long afterwards', async () => {
+    const muse = await agent(ALICE, organizationId, 'Patient');
+    const meetingId = await start([muse]);
+    const { next } = await answerOnce(meetingId, muse, 'Hello?', 'Hello.');
+    await test.admin.query(
+      `update public.meetings set last_person_at = now() - interval '21 minutes' where id = $1`,
+      [meetingId],
+    );
+    const asked = await next;
+    expect(asked.next).toContain('write its minutes');
+    await test.admin.query(
+      `update public.meeting_turns set created_at = now() - interval '11 minutes'
+       where meeting_id = $1`,
+      [meetingId],
+    );
+    expect(
+      (await call(muse, 'speak_in_meeting', { turnId: asked.turn?.id, text: 'Too late' })).failed,
+    ).toBe('meeting_ended');
+    expect((await call(muse, 'wait_for_turn', { meetingId })).status).toBe('ended');
+    expect((await read(meetingId)).minutesBy).toBeNull();
+  }, 30_000);
 });
 
 describe('waiting', () => {
@@ -461,6 +650,10 @@ describe('access', () => {
     for (const expression of [
       `private.agent_meeting_state(${nobody}, ${nobody}, ${nobody})`,
       `private.advance_meeting(${nobody})`,
+      `private.close_meeting(${nobody})`,
+      `private.meeting_minutes(${nobody})`,
+      `private.minutes_writer(${nobody})`,
+      `private.agent_memory(${nobody}, ${nobody}, ${nobody})`,
     ]) {
       const query = (tx: Queryable) => tx.query(`select ${expression}`);
       await expect(gateway.transaction(query)).rejects.toMatchObject({ code: '42501' });

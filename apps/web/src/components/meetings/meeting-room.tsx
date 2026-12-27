@@ -10,7 +10,8 @@ import { CallControls, type PanelName } from './call-controls';
 import { ChatPanel, MorePanel } from './call-panel';
 import { Caption } from './caption';
 import { Invitation } from './invitation';
-import { LANGUAGE_NAMES, isAbsent } from './labels';
+import { LANGUAGE_NAMES, isAbsent, minutesOf } from './labels';
+import { Minutes } from './minutes';
 import { Tiles } from './tiles';
 import { useCamera } from './use-camera';
 import { useConversation } from './use-conversation';
@@ -91,6 +92,21 @@ export function MeetingRoom({ initial, withoutPermission }: MeetingRoomProps) {
       <div className="relative flex min-h-0 flex-1 gap-3">
         <div className="@container -m-1 flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-1">
           <Invitation meeting={meeting} withoutPermission={withoutPermission} />
+          {meeting.live || !meeting.entries.some(({ fromAgent }) => fromAgent) ? null : (
+            <section
+              aria-labelledby="minutes"
+              className="space-y-3 rounded-2xl border border-gold/40 bg-card p-4"
+            >
+              <h2 id="minutes" className="font-semibold">
+                Minutes
+              </h2>
+              <Minutes
+                minutes={minutesOf(meeting)}
+                minutesBy={meeting.minutesBy}
+                language={meeting.language}
+              />
+            </section>
+          )}
           <Tiles
             meeting={meeting}
             speakingAgentId={conversation.speakingAgentId}

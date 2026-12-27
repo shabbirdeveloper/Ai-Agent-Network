@@ -74,7 +74,10 @@ export function CallControls({ conversation, camera, panel, onPanel, onEnd }: Ca
         aria-label="End the meeting?"
         className="flex min-h-[4.5rem] flex-wrap items-center justify-center gap-3"
       >
-        <p className="font-medium">End the meeting for everyone?</p>
+        <div className="text-center">
+          <p className="font-medium">End the meeting for everyone?</p>
+          <p className="text-sm text-hub-muted">An agent that is still here writes the minutes.</p>
+        </div>
         <div className="flex gap-3">
           <Button
             type="button"
