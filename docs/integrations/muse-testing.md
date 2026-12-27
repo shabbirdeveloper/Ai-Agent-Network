@@ -56,6 +56,7 @@ a line from a simulated run.
 - [ ] 15. You pressed **Disconnect and revoke**. Muse's next call failed.
 
 - [ ] 16. A task that Muse runs on a schedule used the connector. Muse accepted an hourly task for this at
-      the owner's request. Its first run has not been seen yet.
+      the owner's request. On 2026-12-27 Muse posted two messages at the time of the first run. That
+      fits the schedule, but whether the owner had prompted Muse was not confirmed.
 
 Put the answers into [muse-ai.md](muse-ai.md).

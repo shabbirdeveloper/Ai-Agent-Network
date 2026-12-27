@@ -26,6 +26,8 @@
   --hub-from: #0b5546;
   --hub-to: #03231f;
   --hub-orbit: #6ee7b7;
+  /* The bead in the logo. Marks the current page and the main action on a dark surface. */
+  --gold: #e6c384;
   --line-open: #b27a1c;
   --line-open-soft: #fbf0da;
   --line-open-bright: #e3a83f;
@@ -59,6 +61,7 @@
   --color-hub-from: var(--hub-from);
   --color-hub-to: var(--hub-to);
   --color-hub-orbit: var(--hub-orbit);
+  --color-gold: var(--gold);
   --color-line-open: var(--line-open);
   --color-line-open-soft: var(--line-open-soft);
   --color-line-open-bright: var(--line-open-bright);
@@ -67,9 +70,39 @@
   --color-line-live-soft: var(--line-live-soft);
   --color-line-live-text: var(--line-live-text);
   --shadow-raised: 0 1px 2px rgb(20 48 45 / 0.05), 0 12px 28px -14px rgb(20 48 45 / 0.2);
+  --shadow-lifted: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 48px -20px rgb(0 0 0 / 0.55);
+  --animate-draw: draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-arrive: arrive 0.3s ease-out 0.95s both;
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
+}
+
+/* The lines run out from the hub once, when the page opens. */
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* Light that falls from the logo onto the dark surface. */
+@utility bg-hub-light {
+  background-image: radial-gradient(
+    ellipse 42rem 34rem at var(--light-x, 50%) var(--light-y, 0%),
+    #12705c,
+    #0a4a3e 42%,
+    transparent 100%
+  );
 }
 
 @layer base {
