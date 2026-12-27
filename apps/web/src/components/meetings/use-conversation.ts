@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DISCUSSION_ROUNDS,
   MAX_SPOKEN_LENGTH,
   NATURAL_VOICES,
   type Meeting,
@@ -38,8 +39,8 @@ export function useConversation(initial: Meeting) {
   const [wantsNatural, setWantsNatural] = useState(true);
   const [readAloud, setReadAloud] = useState(true);
   const [handsFree, setHandsFree] = useState(false);
-  /** Whether agents answer each other when everyone is asked. */
-  const [discussing, setDiscussing] = useState(true);
+  /** How often each agent speaks when everyone is asked. */
+  const [rounds, setRounds] = useState(DISCUSSION_ROUNDS);
   /** Whether the person opened the microphone, rather than the page after an answer. */
   const [cutIn, setCutIn] = useState(false);
   /** Null asks everyone. Calling an agent by name goes before this. */
@@ -123,11 +124,11 @@ export function useConversation(initial: Meeting) {
   const say = useCallback(
     (text: string) => {
       const { agentId } = recipientOf(text);
-      // Left out, it is a discussion. An API from before that also accepts it then.
-      const rounds = agentId === null && !discussing ? { rounds: 1 } : {};
-      return act({ action: 'say', text, agentId, ...rounds });
+      // An older API refuses what it does not know, and then nothing would be said at all.
+      const chosen = agentId === null && initial.maxRounds > 0 ? { rounds } : {};
+      return act({ action: 'say', text, agentId, ...chosen });
     },
-    [act, recipientOf, discussing],
+    [act, recipientOf, rounds, initial.maxRounds],
   );
 
   const open = useCallback(() => {
@@ -193,8 +194,8 @@ export function useConversation(initial: Meeting) {
     say,
     recipientOf,
     stopDiscussion,
-    discussing,
-    setDiscussing,
+    rounds,
+    setRounds,
     sending,
     notice,
     target,

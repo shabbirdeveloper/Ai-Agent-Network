@@ -1,4 +1,5 @@
 import {
+  MAX_ROUNDS,
   agentProviderSchema,
   createMeetingSchema,
   meetingActionSchema,
@@ -76,7 +77,11 @@ export function meetingRoutes(
       const meeting = await readMeeting(tx, organizationId, meetingId, after);
       if (!meeting) throw missing();
       return {
-        body: { ...meetingSchema.parse(meeting), naturalVoices: naturalVoice !== null },
+        body: {
+          ...meetingSchema.parse(meeting),
+          maxRounds: MAX_ROUNDS,
+          naturalVoices: naturalVoice !== null,
+        },
       };
     }),
   );

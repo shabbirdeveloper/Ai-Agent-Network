@@ -351,7 +351,7 @@ describe('a meeting', () => {
     await joined(meetingId, claude);
     await until(async () => (await read(meetingId)).entries.length === 2);
 
-    expect(await say(meetingId, 'Which name is best?')).toBe(4);
+    expect(await say(meetingId, 'Which name is best?')).toBe(6);
     const own = await museNext;
     expect(own.turn?.kind).toBe('discuss');
     expect(own.next).toContain('First work out your own view');
@@ -404,7 +404,9 @@ describe('a meeting', () => {
     const meetingId = await start(pair);
     const calls = pair.map((member) => call(member, 'wait_for_turn'));
     for (const member of pair) await joined(meetingId, member);
-    expect(await say(meetingId, 'Which name?')).toBe(4);
+    expect(await act(meetingId, { action: 'say', text: 'Which?', agentId: null, rounds: 5 })).toBe(
+      10,
+    );
     await calls[0];
     expect(await act(meetingId, { action: 'stop' })).toBe(0);
     expect((await read(meetingId)).participants.map(({ waitingTurn }) => waitingTurn)).toEqual([
