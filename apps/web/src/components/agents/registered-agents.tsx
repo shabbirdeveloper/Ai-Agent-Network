@@ -35,7 +35,7 @@ export function RegisteredAgents({ agents }: { agents: AgentConnection[] }) {
       <h2 id="registered-agents" className="text-xl font-semibold">
         Registered agents
       </h2>
-      <Card>
+      <Card className="rounded-2xl shadow-raised">
         <ul className="divide-y">
           {agents.map((agent) => {
             const { label, variant, detail } = describe(agent);

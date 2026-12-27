@@ -12,11 +12,12 @@ export const metadata: Metadata = { title: 'Agents' };
 
 export default async function AgentsPage() {
   const session = await requireSession();
+  const { appName, appLogo } = webEnvironment();
   const { cards, agents, statusLoaded } = await getAgentOverview(session);
   return (
     <>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Agents</h1>
+        <h1 className="text-4xl font-bold tracking-tight">Agents</h1>
         <p className="max-w-prose text-muted-foreground">
           An agent shows as connected only after its provider’s own service has signed in here and
           that sign-in has been verified.
@@ -28,7 +29,7 @@ export default async function AgentsPage() {
           <p>Agents are shown as disconnected until the API answers. Check System status.</p>
         </Alert>
       )}
-      <AgentHub appName={webEnvironment().appName} cards={cards} />
+      <AgentHub appName={appName} appLogo={appLogo} cards={cards} />
       {session.state === 'signed_in' && statusLoaded ? (
         <>
           <RegisteredAgents agents={agents} />

@@ -29,4 +29,14 @@ describe('web environment', () => {
   it('keeps the name configurable', () => {
     expect(readWebEnvironment({ ...production, APP_NAME: 'Relay' }).appName).toBe('Relay');
   });
+
+  it('keeps the logo configurable, but only from the brand folder', () => {
+    const logo = (APP_LOGO?: string) => readWebEnvironment({ ...production, APP_LOGO }).appLogo;
+    expect(logo()).toBe('/brand/logo.webp');
+    expect(logo('/brand/relay.svg')).toBe('/brand/relay.svg');
+    expect(logo('none')).toBeNull();
+    for (const bad of ['https://example.com/a.png', '/brand/../icon.svg', '/logo.png']) {
+      expect(() => logo(bad)).toThrow(/APP_LOGO/);
+    }
+  });
 });
