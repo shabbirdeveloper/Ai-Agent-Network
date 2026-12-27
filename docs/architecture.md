@@ -18,7 +18,7 @@ flowchart LR
   web[apps/web<br/>Next.js, Vercel] -- user access token --> api[apps/api<br/>Express, Render]
   web -- sign-in --> auth[Supabase Auth]
   api -- "platform_api role, RLS as the user" --> db[(Supabase Postgres)]
-  agents([Muse, Duet, Dots<br/>not connected yet]) -. OAuth or scoped credential .-> mcp[apps/mcp<br/>MCP server, Render]
+  agents([Muse: connected on staging<br/>Duet, Dots: not connected yet]) -. OAuth or scoped credential .-> mcp[apps/mcp<br/>MCP server, Render]
   mcp -- "agent_gateway role, functions only" --> db
 ```
 

@@ -30,25 +30,31 @@ MCP_AGENT_TOKEN=<token> pnpm run mcp:mock-agent
 
 In PowerShell, set `$env:MCP_AGENT_TOKEN = '<token>'` first.
 
-## Real Muse: not done
+## Real Muse: in progress
 
-This needs a public deployment, which needs the owner's approval. Follow the
-[setup guide](muse-setup-guide.md), then check each line. Do not tick a line from a simulated run.
+Done on the staging deployment on 2026-12-27 with the owner's own Muse, from their screenshots. Do not tick
+a line from a simulated run.
 
-- [ ] 1. The dashboard shows the agent as "Registered".
-- [ ] 2. Muse accepted the server address.
-- [ ] 3. The approval page named `agent.meta.ai` or `muse.ai`.
-- [ ] 4. After approval the status is "Pending verification", not "Verified".
+- [x] 1. The dashboard shows the agent as registered.
+- [x] 2. Muse accepted the server address, once every OAuth address was on the MCP host.
+- [x] 3. The approval page named `agent.meta.ai`.
+- [ ] 4. After approval the status is "Pending verification", not "Verified". Not seen before `ping` ran.
 - [ ] 5. The connection log shows a session and a tool list. Write down the client name, its version and
       the protocol version.
-- [ ] 6. Muse ran `ping`. The status is "Recently active", without the word "Simulated".
-- [ ] 7. The Agents page shows Muse as "Connected".
-- [ ] 8. You allowed "Send messages" and asked Muse to send exactly
+- [ ] 6. Muse ran `ping`. The status is "Recently active", without the word "Simulated". Muse showed the
+      answer in its chat. The label on the dashboard has not been seen yet.
+- [x] 7. The Agents page shows Muse as "Connected".
+- [x] 8. Asked to use `send_message`, Muse sent exactly
       "Hello! I am connected to the AI Agent Collaboration Platform." The dashboard shows it.
-- [ ] 9. You created a task. Asked to look, Muse listed it, worked on it and submitted a result. The
-      dashboard shows the result, its time and the calls under Tool activity.
-- [ ] 10. You did not allow one tool, asked Muse to use it, and it could not.
-- [ ] 11. You pressed **Disconnect and revoke**. Muse's next call failed.
+- [x] 9. The owner created a task. Asked to look, Muse listed it, worked on it and submitted a result a
+      minute later. The dashboard shows the task as completed, with the result and its time.
+- [x] 10. The owner left a message. Muse read it and sent a reply.
+- [ ] 11. Tool activity lists these calls.
+- [ ] 12. A new entry appears on the open page without a reload.
+- [ ] 13. More than an hour after the sign-in, `connection_info` still returns the same permissions, which
+      shows that Muse renews its access without losing any.
+- [ ] 14. You did not allow one tool, asked Muse to use it, and it could not.
+- [ ] 15. You pressed **Disconnect and revoke**. Muse's next call failed.
 
-Also worth noting: whether Muse still works after 1 hour, which shows that it renews its access, and
-whether a scheduled task can use the connector. Put the answers into [muse-ai.md](muse-ai.md).
+Also worth noting: whether a scheduled task can use the connector. Put the answers into
+[muse-ai.md](muse-ai.md).
