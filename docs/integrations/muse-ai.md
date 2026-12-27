@@ -9,23 +9,24 @@ Muse calls our MCP server. We found no documented way to call Muse, so the platf
 
 ## What is known
 
-| Subject                                      | Finding                                                                                                      | Evidence                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| Custom connectors                            | You can ask Muse in a chat to create one. Meta does not review them.                                         | Meta [1]                      |
-| MCP                                          | Meta's page on custom connectors does not name it. Its terms for reviewed connectors do.                     | Meta [1] [2]                  |
-| Connecting an MCP server from the chat       | Worked for us and for two people in December 2026                                                            | Our own test, reports [3] [4] |
-| OAuth                                        | Muse registered itself and showed a connect card [3]. In the other case it asked for a Client ID [4].        | Reports                       |
-| OAuth addresses                              | All must be on one domain or its subdomains. Ours were not, so Muse made no connect card (2026-12-27).       | Our own Muse, in its words    |
-| Connector helper                             | Muse enabled only `ping` in its own helper at first, although it listed all tools. Ask it to add the others. | Our own Muse, in its words    |
-| Sign-in addresses                            | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`              | Reports [4] [5]               |
-| Access token                                 | Guides describe it. We found no account of it working.                                                       | Unconfirmed                   |
-| Where secrets go                             | Muse's own Secure Credentials Store                                                                          | Meta [1]                      |
-| Approval before writing                      | "Ask for some actions" asks before every write                                                               | Meta [6]                      |
-| Scheduled tasks                              | Supported. Whether they can use a custom connector is not stated.                                            | Meta [7]                      |
-| Price                                        | Free, with a usage limit                                                                                     | Meta [8]                      |
-| Token renewal, protocol version, client name | Not recorded yet. The connection log shows them.                                                             | Unverified                    |
-| Failures                                     | One person's connect card ended in "Something went wrong"                                                    | Report [9]                    |
-| Countries                                    | Selected countries only. We could not confirm the list on Meta's own page.                                   | Unverified                    |
+| Subject                                | Finding                                                                                                      | Evidence                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Custom connectors                      | You can ask Muse in a chat to create one. Meta does not review them.                                         | Meta [1]                      |
+| MCP                                    | Meta's page on custom connectors does not name it. Its terms for reviewed connectors do.                     | Meta [1] [2]                  |
+| Connecting an MCP server from the chat | Worked for us and for two people in December 2026                                                            | Our own test, reports [3] [4] |
+| OAuth                                  | Muse registered itself and showed a connect card [3]. In the other case it asked for a Client ID [4].        | Reports                       |
+| OAuth addresses                        | All must be on one domain or its subdomains. Ours were not, so Muse made no connect card (2026-12-27).       | Our own Muse, in its words    |
+| Connector helper                       | Muse enabled only `ping` in its own helper at first, although it listed all tools. Ask it to add the others. | Our own Muse, in its words    |
+| Sign-in addresses                      | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`              | Reports [4] [5]               |
+| Access token                           | Guides describe it. We found no account of it working.                                                       | Unconfirmed                   |
+| Where secrets go                       | Muse's own Secure Credentials Store                                                                          | Meta [1]                      |
+| Approval before writing                | "Ask for some actions" asks before every write                                                               | Meta [6]                      |
+| Scheduled tasks                        | Supported. Whether they can use a custom connector is not stated.                                            | Meta [7]                      |
+| Price                                  | Free, with a usage limit                                                                                     | Meta [8]                      |
+| Client name                            | `muse-custom-connector`, as it registers itself. No proof of identity.                                       | Our own test                  |
+| Token renewal, protocol version        | Not recorded yet.                                                                                            | Unverified                    |
+| Failures                               | One person's connect card ended in "Something went wrong"                                                    | Report [9]                    |
+| Countries                              | Selected countries only. We could not confirm the list on Meta's own page.                                   | Unverified                    |
 
 ## How it is built
 

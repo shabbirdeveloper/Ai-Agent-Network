@@ -1,12 +1,13 @@
 # Provider compatibility
 
-What our MCP server must offer so that each provider's client can use it. Checked on 2026-12-25. No
-real provider has been connected, so every "Built" below was tested with the official MCP client only.
+What our MCP server must offer so that each provider's client can use it. Checked on 2026-12-25.
+On 2026-12-27 a real Muse and a real Claude chat signed in to the staging deployment with OAuth and ran
+`ping`. That does not prove Claude Duet. ChatGPT has not been connected.
 What the products themselves can do is in [provider-capabilities.md](provider-capabilities.md).
 
 | Requirement                               | Muse AI                                       | Claude (Duet not confirmed)                                                     | ChatGPT (Dots not confirmed) | Our server                                         |
 | ----------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------- |
-| Public HTTPS address                      | Yes, by reports [4] [7]                       | Yes [2]                                                                         | Yes, or OpenAI's tunnel [3]  | **Missing.** Nothing is deployed.                  |
+| Public HTTPS address                      | Yes, by reports [4] [7]                       | Yes [2]                                                                         | Yes, or OpenAI's tunnel [3]  | Staging only                                       |
 | Streamable HTTP                           | Yes, by reports [4] [7]                       | Yes. SSE only for addresses ending in `/sse` [2]                                | Yes [3]                      | Built                                              |
 | OAuth                                     | Yes, by two reports [7] [8]                   | Yes. Client ID metadata document recommended, dynamic registration accepted [2] | Yes [3]                      | Built, both kinds                                  |
 | `offline_access` in metadata, for renewal | Unknown                                       | Not stated                                                                      | Yes [3]                      | Built                                              |

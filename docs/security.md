@@ -63,15 +63,17 @@ an append-only audit log.
 - The OAuth flow ran end to end with the official MCP client: discovery, registration, browser
   sign-in, approval, tokens, `connection_info`, disconnect. This used the production web build, both
   servers and Postgres 16. A small stand-in issued the person's session in place of Supabase Auth.
-- **Not tested for OAuth:** any real provider, a live download of a client metadata document, and
-  hosted Supabase.
+- On 2026-12-27 a real Muse and a real Claude chat signed in to the staging deployment on Supabase, Render
+  and Vercel, and used tools there.
+- **Not tested for OAuth with a real provider:** renewal, a refused tool, revocation, and ChatGPT.
 
 - Row level security ran on two real Postgres engines: embedded Postgres 19 (PGlite) and a
   Postgres 16 server.
 - The migrations were also applied by a non-superuser, as on Supabase, to a database whose `auth`
   schema came from Supabase's own open-source Auth server. That server, compiled locally, issued ES256 tokens for a
   full run: browser sign-in, API, database, agent token, MCP `ping`, revocation, sign-out.
-- **Not tested:** hosted Supabase beyond the database setup and pooler logins, Render, Vercel, and Windows.
+- **Not tested:** load, more than one instance per service, and whether rate limits on Render count
+  separate visitors separately.
 
 - Module 03 ran against Supabase's local Docker stack, with its real Auth server and Realtime.
 

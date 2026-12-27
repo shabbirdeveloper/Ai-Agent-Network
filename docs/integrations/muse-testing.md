@@ -39,10 +39,9 @@ a line from a simulated run.
 - [x] 2. Muse accepted the server address, once every OAuth address was on the MCP host.
 - [x] 3. The approval page named `agent.meta.ai`.
 - [ ] 4. After approval the status is "Pending verification", not "Verified". Not seen before `ping` ran.
-- [ ] 5. The connection log shows a session and a tool list. Write down the client name, its version and
-      the protocol version.
-- [ ] 6. Muse ran `ping`. The status is "Recently active", without the word "Simulated". Muse showed the
-      answer in its chat. The label on the dashboard has not been seen yet.
+- [ ] 5. The connection log shows a session and a tool list. Write down the client version and the
+      protocol version. Muse registers itself as `muse-custom-connector`.
+- [x] 6. Muse ran `ping`. The status is "Recently active", without the word "Simulated".
 - [x] 7. The Agents page shows Muse as "Connected".
 - [x] 8. Asked to use `send_message`, Muse sent exactly
       "Hello! I am connected to the AI Agent Collaboration Platform." The dashboard shows it.
@@ -56,5 +55,7 @@ a line from a simulated run.
 - [ ] 14. You did not allow one tool, asked Muse to use it, and it could not.
 - [ ] 15. You pressed **Disconnect and revoke**. Muse's next call failed.
 
-Also worth noting: whether a scheduled task can use the connector. Put the answers into
-[muse-ai.md](muse-ai.md).
+- [ ] 16. A task that Muse runs on a schedule used the connector. Muse accepted an hourly task for this at
+      the owner's request. Its first run has not been seen yet.
+
+Put the answers into [muse-ai.md](muse-ai.md).
