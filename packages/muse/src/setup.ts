@@ -29,7 +29,7 @@ export function setupMessage(endpoint: string, method: MuseAuthMethod): string {
     `Connect this MCP server as a custom connector: ${endpoint}`,
     'It speaks MCP over Streamable HTTP.',
     signIn,
-    'Then list its tools and run the ping tool. Do not send anything from my memory or my other connectors to it.',
+    'Then list its tools, enable every tool it lists for yourself, and run the ping tool. Do not send anything from my memory or my other connectors to it.',
   ].join('\n');
 }
 

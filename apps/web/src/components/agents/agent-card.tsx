@@ -1,3 +1,4 @@
+import { openQuestionFor } from '@platform/contracts';
 import { Plug, Unplug } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,7 +34,7 @@ export function AgentCard({ provider, connected, verifiedByToken, agentNames }: 
           </div>
           <div>
             <dt className="font-medium">Still to confirm</dt>
-            <dd className="mt-1 text-muted-foreground">{provider.openQuestion}</dd>
+            <dd className="mt-1 text-muted-foreground">{openQuestionFor(provider, connected)}</dd>
           </div>
         </dl>
         {verifiedByToken && !connected ? (

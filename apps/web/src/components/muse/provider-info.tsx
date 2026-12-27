@@ -1,10 +1,10 @@
-import { PROVIDER_CATALOG } from '@platform/contracts';
+import { PROVIDER_CATALOG, openQuestionFor } from '@platform/contracts';
 import { MUSE_PROVIDER } from '@platform/muse';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const muse = PROVIDER_CATALOG[MUSE_PROVIDER];
 
-export const ProviderInfo = () => (
+export const ProviderInfo = ({ connected }: { connected: boolean }) => (
   <Card>
     <CardHeader>
       <div>
@@ -23,7 +23,7 @@ export const ProviderInfo = () => (
         </div>
         <div>
           <dt className="font-medium">Still to confirm</dt>
-          <dd className="mt-1 text-muted-foreground">{muse.openQuestion}</dd>
+          <dd className="mt-1 text-muted-foreground">{openQuestionFor(muse, connected)}</dd>
         </div>
       </dl>
       <a

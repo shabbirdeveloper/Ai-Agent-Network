@@ -1,5 +1,5 @@
 import { isSimulatedClient, type AgentLink, type Organization } from '@platform/contracts';
-import { MUSE_PROVIDER, museState } from '@platform/muse';
+import { MUSE_PROVIDER, isRealConnection, museState } from '@platform/muse';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CreateOrganizationForm } from '@/components/agents/registration-forms';
@@ -80,7 +80,7 @@ export default async function MusePage() {
           Connect the Muse you already use to this platform, and choose exactly what it may do here.
         </p>
       </div>
-      <ProviderInfo />
+      <ProviderInfo connected={data?.links.some(isRealConnection) ?? false} />
       {data ? (
         <>
           <AutoRefresh />

@@ -40,6 +40,7 @@ describe('agent overview', () => {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
     expect(badges()).toEqual(['Disconnected', 'Disconnected', 'Disconnected']);
+    expect(screen.getByText(/whether your own muse can connect/i)).toBeInTheDocument();
   });
 
   it('shows connected only when the API reports a verified connection', async () => {
@@ -47,6 +48,8 @@ describe('agent overview', () => {
     const { cards } = await getAgentOverview(signedIn);
     render(<AgentHub appName="Test" cards={cards} />);
     expect(badges()).toEqual(['Connected', 'Disconnected', 'Disconnected']);
+    expect(screen.queryByText(/whether your own muse can connect/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/tasks you schedule in Muse/)).toBeInTheDocument();
   });
 
   it.each([

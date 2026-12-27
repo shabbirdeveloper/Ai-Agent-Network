@@ -17,6 +17,8 @@ export interface ProviderDefinition {
   readonly documentedSupport: string;
   /** What must be proven before this provider can be integrated. */
   readonly openQuestion: string;
+  /** What stays open once the provider has connected here, when that answers `openQuestion`. */
+  readonly openQuestionOnceConnected?: string;
   readonly documentationUrl: string;
   /**
    * Addresses on the vendor's own hosts that take people back after sign-in. Only the vendor can
@@ -35,6 +37,7 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
       'Muse can create custom connectors when you ask it to. Meta does not name MCP on that page.',
     openQuestion:
       'Whether your own Muse can connect here. Others report that theirs reached MCP servers.',
+    openQuestionOnceConnected: 'Whether tasks you schedule in Muse can use this connection.',
     documentationUrl: 'https://www.meta.com/help/superintelligence/1687253048996149/',
     // Not documented by Meta, but seen in several independent reports, on two hosts that Meta runs.
     signInCallbacks: [
@@ -66,6 +69,10 @@ export const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderDefinition
     ],
   },
 };
+
+/** What is still unproven about a provider, given whether it has connected here. */
+export const openQuestionFor = (provider: ProviderDefinition, connected: boolean): string =>
+  (connected ? provider.openQuestionOnceConnected : undefined) ?? provider.openQuestion;
 
 /** Whether a sign-in goes to an address that belongs to the provider. */
 export function isProviderCallback(provider: AgentProvider, redirectUri: string): boolean {
