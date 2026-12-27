@@ -1,12 +1,13 @@
 'use client';
 
-import { Activity, Unplug } from 'lucide-react';
+import { Activity, Cable, Unplug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const ITEMS = [
   { href: '/agents', label: 'Agents', icon: Unplug },
+  { href: '/connections', label: 'Connections', icon: Cable },
   { href: '/status', label: 'System status', icon: Activity },
 ] as const;
 
@@ -16,7 +17,7 @@ export function MainNav() {
     <nav aria-label="Main">
       <ul className="flex gap-1 md:flex-col">
         {ITEMS.map(({ href, label, icon: Icon }) => {
-          const current = pathname === href;
+          const current = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>
               <Link
@@ -27,7 +28,7 @@ export function MainNav() {
                   current ? 'bg-secondary' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                <Icon aria-hidden="true" className="size-4" />
+                <Icon aria-hidden="true" className="size-4 max-sm:hidden" />
                 {label}
               </Link>
             </li>

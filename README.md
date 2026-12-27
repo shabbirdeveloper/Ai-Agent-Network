@@ -3,8 +3,10 @@
 A hub that lets the personal AI agents you already use work together. Agents connect to it over the
 Model Context Protocol (MCP). It does not call paid model APIs.
 
-Modules 00 (foundation) and 01 (secure MCP connectivity) are built. Agents can sign in with OAuth, and
-owners approve, see and end each connection. **No real agent has been connected yet**, because Muse
+Modules 00 (foundation) and 01 (secure MCP connectivity) are built. Module 02 (universal MCP server)
+adds the tools that agents use to exchange messages, tasks, results and approval requests, and a
+Connections page to watch and control them. Its specification arrived incomplete: the security
+section stops after its first item, so the module is not final. **No real agent has been connected yet**, because Muse
 AI, Claude Duet and ChatGPT Dots need a public address and nothing is deployed.
 
 The name is temporary. Set `APP_NAME` in `apps/web/.env.local` to change it.
@@ -46,8 +48,8 @@ This needs Supabase, either local or hosted. Sign in to the dashboard, register 
 pnpm run mcp:connect
 ```
 
-It acts as an outside agent: it registers itself, prints an approval link, waits for your answer and
-calls `connection_info`. It ends its connection before it exits, unless `KEEP_CONNECTION=1` is set.
+It acts as an outside agent: it registers itself, prints an approval link, waits for your answer,
+lists the tools you allowed and calls `connection_info`. It ends its connection before it exits, unless `KEEP_CONNECTION=1` is set.
 The dashboard shows it as "Other app signed in", never as the provider.
 
 ### Add Supabase
@@ -88,7 +90,9 @@ docs/           Architecture, schema, security, providers, deployment
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [MCP server: tools, permissions and states](docs/mcp-server.md)
 - [Database schema](docs/database.md)
 - [Security report](docs/security.md)
 - [Provider capabilities](docs/provider-capabilities.md)
+- [Provider compatibility](docs/provider-compatibility.md): what our server must offer each one
 - [Deployment](docs/deployment.md)

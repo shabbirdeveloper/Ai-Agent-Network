@@ -1,17 +1,14 @@
 'use client';
 
-import { PROVIDER_CATALOG, type AgentScope, type ConnectionRequest } from '@platform/contracts';
+import { PROVIDER_CATALOG, type ConnectionRequest } from '@platform/contracts';
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { ScopeChoices } from '@/components/connections/scope-choices';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { submitKeepingValues } from '@/lib/keep-form';
 import { decide } from './actions';
-
-const SCOPE_LABEL: Record<AgentScope, string> = {
-  'mcp:connect': 'Sign in as the agent you choose, and see its name and organization',
-  'mcp:ping': 'Run the connection test used in development',
-};
 
 interface ConnectionRequestCardProps {
   appName: string;
@@ -28,7 +25,7 @@ export function ConnectionRequestCard({
   request,
 }: ConnectionRequestCardProps) {
   const [state, action, pending] = useActionState(decide, { error: null });
-  const { clientName, clientHost, redirectHost, loopback, scopes, agents } = request;
+  const { clientName, clientHost, redirectHost, loopback, scopes, offeredScopes, agents } = request;
   return (
     <Card>
       <CardContent className="space-y-5 pt-5">
@@ -49,16 +46,6 @@ export function ConnectionRequestCard({
             <dt className="font-medium">Access goes to</dt>
             <dd className="wrap-anywhere text-muted-foreground">{redirectHost}</dd>
           </div>
-          <div>
-            <dt className="font-medium">It will be able to</dt>
-            <dd className="text-muted-foreground">
-              <ul className="list-disc pl-5">
-                {scopes.map((scope) => (
-                  <li key={scope}>{SCOPE_LABEL[scope]}</li>
-                ))}
-              </ul>
-            </dd>
-          </div>
         </dl>
         {loopback ? (
           <Alert role="note">
@@ -66,7 +53,7 @@ export function ConnectionRequestCard({
             <p>Approve only if you started it yourself just now.</p>
           </Alert>
         ) : null}
-        <form action={action} className="space-y-5">
+        <form action={action} onSubmit={submitKeepingValues(action)} className="space-y-5">
           <input type="hidden" name="query" value={query} />
           {agents.length > 0 ? (
             <fieldset className="space-y-2">
@@ -112,6 +99,7 @@ export function ConnectionRequestCard({
               , then start again from the app.
             </p>
           )}
+          {agents.length > 0 ? <ScopeChoices offered={offeredScopes} requested={scopes} /> : null}
           <p role="alert" className="text-sm text-destructive empty:hidden">
             {state.error}
           </p>

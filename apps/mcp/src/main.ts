@@ -1,11 +1,13 @@
+import { AGENT_SCOPES } from '@platform/contracts';
 import { authenticateAgent, createPostgresDatabase } from '@platform/database';
 import { createLogger, startServer } from '@platform/http';
-import { mcpResource, offeredScopes } from '@platform/oauth';
+import { mcpResource } from '@platform/oauth';
 import type { AgentAuthenticator } from '@platform/security';
 import { createMcpApp } from './app.js';
 import { createOAuthService } from './oauth/service.js';
 import { createDevAuthenticator } from './dev-credential.js';
 import { readMcpEnvironment } from './env.js';
+import { createToolRunner } from './tools/runner.js';
 
 const env = readMcpEnvironment(process.env);
 const logger = createLogger('mcp', env.LOG_LEVEL);
@@ -33,15 +35,15 @@ if (authenticators.length === 0) {
 }
 
 const { app, close } = createMcpApp({
-  environment: env.APP_ENV,
   logger,
   allowedHosts: env.MCP_ALLOWED_HOSTS,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   authenticators,
+  toolRunner: createToolRunner({ database, resource: mcpResource(env.MCP_PUBLIC_URL), logger }),
   oauth: database && {
     mcpOrigin: env.MCP_PUBLIC_URL,
     webOrigin: env.WEB_PUBLIC_URL,
-    scopes: offeredScopes(env.APP_ENV),
+    scopes: [...AGENT_SCOPES],
     service: createOAuthService(database, mcpResource(env.MCP_PUBLIC_URL)),
   },
   checkDatabase: database && (() => database.ping()),

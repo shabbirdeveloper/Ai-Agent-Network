@@ -1,9 +1,8 @@
 import type { Organization } from '@platform/contracts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { webEnvironment } from '@/lib/env';
+import { isLoopback } from '@/lib/loopback';
 import { CreateOrganizationForm, RegisterAgentForm } from './registration-forms';
-
-const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/;
 
 /** The two steps to connect an agent: register it here, then add our address on its side. */
 export function ConnectAgent({ organizations }: { organizations: Organization[] }) {
@@ -44,7 +43,7 @@ export function ConnectAgent({ organizations }: { organizations: Organization[] 
               Add it as a custom MCP connector with OAuth sign-in. The agent then sends you back
               here to approve the connection.
             </p>
-            {LOOPBACK.test(mcpUrl) ? (
+            {isLoopback(mcpUrl) ? (
               <p className="text-muted-foreground">
                 This address works only on this computer. Muse, Duet and Dots run in their vendors’
                 clouds and cannot reach it until the server has a public address.

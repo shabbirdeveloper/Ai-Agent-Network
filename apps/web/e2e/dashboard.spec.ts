@@ -25,7 +25,18 @@ test('reports services that cannot be reached', async ({ page }) => {
   await expect(page.getByText('Not reachable')).toHaveCount(2);
 });
 
-for (const path of ['/agents', '/status', '/connect?client_id=a']) {
+test('shows the MCP endpoint, labels the example and invents no agents', async ({ page }) => {
+  await page.goto('/agents');
+  await page.getByRole('link', { name: 'Connections' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Connections' })).toBeVisible();
+  await expect(page.getByText('http://localhost:9/mcp', { exact: true })).toBeVisible();
+  await expect(page.getByText('Example, not a real credential')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Registered agents' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Test the server' }).click();
+  await expect(page.getByText(/^Failed: /)).toHaveCount(3);
+});
+
+for (const path of ['/agents', '/connections', '/status', '/connect?client_id=a']) {
   test(`${path} is accessible and does not scroll sideways`, async ({ page }) => {
     await page.goto(path);
     const { violations } = await new AxeBuilder({ page }).analyze();

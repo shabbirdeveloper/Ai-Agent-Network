@@ -15,6 +15,11 @@ erDiagram
   organizations ||--o{ tasks : contains
   agents |o--o{ messages : "sends or receives"
   agents |o--o{ tasks : "is assigned"
+  tasks ||--o{ task_results : "ends with"
+  agents ||--o{ approval_requests : asks
+  agents ||--o| agent_status_reports : "says about itself"
+  agents ||--o{ tool_invocations : makes
+  agents ||--o{ security_events : "is subject of"
 ```
 
 | Table                        | Purpose                                                                    | Signed-in people can                                    |
@@ -29,6 +34,11 @@ erDiagram
 | `private.agent_grant_tokens` | Hashes of access and refresh tokens                                        | Nothing                                                 |
 | `messages`                   | Untrusted text from people or agents                                       | Read. Members and above post as themselves.             |
 | `tasks`                      | Work items, optionally assigned to an agent                                | Read. Members and above create and edit.                |
+| `task_results`               | What an agent submitted for a task                                         | Read                                                    |
+| `approval_requests`          | An agent's question to a person, open for a limited time                   | Read. Admins answer through a function.                 |
+| `agent_status_reports`       | Latest status an agent claimed for itself                                  | Read                                                    |
+| `tool_invocations`           | One row per tool call: tool, outcome, duration. No arguments or results.   | Admins read                                             |
+| `security_events`            | Refused attempts, counted per agent, kind and hour                         | Admins read                                             |
 | `audit_logs`                 | Append-only history, written by triggers. Column names only, never values. | Admins read                                             |
 
 ## Rules the database enforces
@@ -41,20 +51,26 @@ erDiagram
 - Credentials last at most 91 days (the API allows 90) and accept only known scopes.
 - Disabling an agent revokes its credentials and grants, and closes its connection.
 - OAuth codes last 2 minutes, access tokens 1 hour, refresh tokens 30 days, and a grant 90 days.
+- An agent can make 60 tool calls a minute. The count is shared by all server instances.
+- A repeated write with the same `idempotencyKey` returns the first answer. The same key with other
+  content is refused.
 - Using a code twice, or a refresh token again after 30 seconds, ends the grant.
 
 ## Functions in `private`
 
 This schema is not exposed through Supabase's Data API and must stay that way.
 
-| Function                                                                                       | Callable by                        |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `create_organization`                                                                          | `authenticated`                    |
-| `issue_agent_credential`, `revoke_agent_credential`                                            | `authenticated` (checks for admin) |
-| `is_member`, `has_role`, `shares_organization`                                                 | `authenticated` (used by policies) |
-| `approve_agent_grant`, `revoke_agent_grant`                                                    | `authenticated` (checks for admin) |
-| `exchange_agent_code`, `refresh_agent_grant`, `revoke_agent_token`, `authenticate_agent_token` | `agent_gateway`                    |
-| `authenticate_agent`                                                                           | `agent_gateway`                    |
+| Function                                                                                       | Callable by                         |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `create_organization`                                                                          | `authenticated`                     |
+| `issue_agent_credential`, `revoke_agent_credential`                                            | `authenticated` (checks for admin)  |
+| `is_member`, `has_role`, `shares_organization`                                                 | `authenticated` (used by policies)  |
+| `approve_agent_grant`, `revoke_agent_grant`                                                    | `authenticated` (checks for admin)  |
+| `exchange_agent_code`, `refresh_agent_grant`, `revoke_agent_token`, `authenticate_agent_token` | `agent_gateway`                     |
+| `begin_tool_call`, `finish_tool_call`, `tool_*`                                                | `agent_gateway`                     |
+| `decide_approval_request`                                                                      | `authenticated` (checks for admin)  |
+| `agent_link_facts`                                                                             | `authenticated` (own organizations) |
+| `authenticate_agent`                                                                           | `agent_gateway`                     |
 
 ## Realtime
 

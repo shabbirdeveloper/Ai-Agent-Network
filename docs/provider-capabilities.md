@@ -3,7 +3,8 @@
 Checked on 2026-12-25 against public pages. Some pages were read as stored copies, dated where
 known. These products change quickly, so check again before building an integration.
 
-**No integration exists.** This page records what would need to be true to build one.
+**No integration exists.** This page records what would need to be true to build one. What our server
+must offer each client is in [provider-compatibility.md](provider-compatibility.md).
 
 ## Summary
 

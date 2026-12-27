@@ -1,6 +1,7 @@
+import { AGENT_SCOPES } from '@platform/contracts';
 import { createPostgresDatabase } from '@platform/database';
 import { createLogger, startServer } from '@platform/http';
-import { createClientResolver, mcpResource, offeredScopes } from '@platform/oauth';
+import { createClientResolver, mcpResource } from '@platform/oauth';
 import { createUserTokenVerifier } from '@platform/security';
 import { createApiApp } from './app.js';
 import { readApiEnvironment } from './env.js';
@@ -33,7 +34,7 @@ startServer({
     authorizationServer: {
       issuer: env.MCP_PUBLIC_URL,
       resource: mcpResource(env.MCP_PUBLIC_URL),
-      scopes: offeredScopes(env.APP_ENV),
+      scopes: [...AGENT_SCOPES],
       resolveClient: createClientResolver(undefined, (error) => {
         logger.warn({ err: error }, 'could not load client metadata');
       }),

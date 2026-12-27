@@ -1,7 +1,9 @@
 import {
+  REQUIRED_SCOPE,
   checkConnectionRequestSchema,
   decideConnectionRequestSchema,
   isProviderCallback,
+  type AgentScope,
   type ConnectionRequest,
 } from '@platform/contracts';
 import { approveGrant, listGrants, listManageableAgents, revokeGrant } from '@platform/database';
@@ -50,6 +52,7 @@ export function connectionRoutes(userRoute: UserRoute, server: AuthorizationServ
             redirectHost: new URL(redirectUri).host,
             loopback: isLoopbackUri(redirectUri),
             scopes,
+            offeredScopes: server.scopes,
             agents: agents.map((agent) => ({
               ...agent,
               providerConfirmed: isProviderCallback(agent.provider, redirectUri),
@@ -82,6 +85,9 @@ export function connectionRoutes(userRoute: UserRoute, server: AuthorizationServ
         if (!agent) {
           throw new HttpError(403, 'forbidden', 'You do not have permission to do that.');
         }
+        if (input.scopes.some((scope) => !server.scopes.includes(scope))) {
+          throw new HttpError(400, 'invalid_request', 'That permission is not on offer.');
+        }
         const code = generateSecret('code');
         await approveGrant(
           tx,
@@ -91,7 +97,7 @@ export function connectionRoutes(userRoute: UserRoute, server: AuthorizationServ
             clientName: request.client.name,
             redirectUri: request.redirectUri,
             providerConfirmed: isProviderCallback(agent.provider, request.redirectUri),
-            scopes: request.scopes,
+            scopes: [...new Set<AgentScope>([REQUIRED_SCOPE, ...input.scopes])],
             resource: server.resource,
             codeHash: code.hash,
             codeChallenge: request.codeChallenge,

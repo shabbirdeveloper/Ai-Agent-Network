@@ -1,7 +1,8 @@
 import type { AgentAuthenticator } from '@platform/security';
 import { z } from 'zod';
 
-const NIL_UUID = '00000000-0000-0000-0000-000000000000';
+/** Stands in for an agent, because the local credential does not belong to a registered one. */
+export const LOCAL_AGENT_ID = '00000000-0000-0000-0000-000000000000';
 
 /** Stored as keyId:secretHash:expiresAt, so the file on disk never holds a usable token. */
 export const devCredentialSchema = z
@@ -26,9 +27,9 @@ export function createDevAuthenticator(credential: DevCredential): AgentAuthenti
           secretHash === credential.secretHash &&
           credential.expiresAt > new Date()
           ? {
-              credentialId: NIL_UUID,
-              agentId: NIL_UUID,
-              organizationId: NIL_UUID,
+              credentialId: LOCAL_AGENT_ID,
+              agentId: LOCAL_AGENT_ID,
+              organizationId: LOCAL_AGENT_ID,
               scopes: ['mcp:connect', 'mcp:ping'],
               expiresAt: credential.expiresAt,
             }

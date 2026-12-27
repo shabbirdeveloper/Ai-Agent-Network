@@ -1,5 +1,6 @@
 'use server';
 
+import { REQUIRED_SCOPE, agentScopeSchema } from '@platform/contracts';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { decideConnectionRequest } from '@/lib/agent-management';
@@ -14,6 +15,7 @@ const reference = z
   .string()
   .transform((value) => value.split(':'))
   .pipe(z.tuple([z.uuid(), z.uuid()]));
+const chosenScopes = z.array(agentScopeSchema);
 
 export async function decide(_previous: DecisionState, form: FormData): Promise<DecisionState> {
   const session = await requireSession();
@@ -24,8 +26,11 @@ export async function decide(_previous: DecisionState, form: FormData): Promise<
   if (form.get('decision') === 'approve') {
     const agent = reference.safeParse(form.get('agent'));
     if (!agent.success) return { error: 'Choose which agent this app is.' };
+    const chosen = chosenScopes.safeParse(form.getAll('scopes'));
+    if (!chosen.success) return { error: 'Choose permissions from the list.' };
     const [organizationId, agentId] = agent.data;
-    body = { query, decision: 'approve', organizationId, agentId };
+    const scopes = [...new Set([REQUIRED_SCOPE, ...chosen.data])];
+    body = { query, decision: 'approve', organizationId, agentId, scopes };
   }
 
   let redirectTo: string;

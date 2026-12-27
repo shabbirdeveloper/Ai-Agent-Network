@@ -6,7 +6,13 @@ import {
   type Database,
   type IssuedAccess,
 } from '@platform/database';
-import { generateSecret, hashSecret, isOurResource, pkceChallenge } from '@platform/oauth';
+import {
+  generateSecret,
+  hashSecret,
+  isOurResource,
+  pkceChallenge,
+  requestedScopes,
+} from '@platform/oauth';
 import type { AccessTokenVerifier } from '../authentication.js';
 
 export type TokenErrorCode = 'invalid_grant' | 'invalid_scope' | 'invalid_target';
@@ -72,7 +78,7 @@ export function createOAuthService(database: Database, resource: string): OAuthS
       if (!isOurResource(requested, resource)) return { error: 'invalid_target' };
       const refreshHash = hashSecret('refresh', refreshToken);
       if (!refreshHash) return { error: 'invalid_grant' };
-      const scopes = scope?.split(' ').filter(Boolean) ?? [];
+      const scopes = requestedScopes(scope);
       const { hashes, respond } = newTokens();
       const issued = await refreshGrant(
         database,

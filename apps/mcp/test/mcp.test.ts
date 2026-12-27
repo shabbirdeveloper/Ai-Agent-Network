@@ -18,8 +18,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createMcpApp, type McpAppOptions } from '../src/app.js';
 import { createDevAuthenticator } from '../src/dev-credential.js';
 import { readMcpEnvironment } from '../src/env.js';
+import { createToolRunner } from '../src/tools/runner.js';
 
 const USER = { id: '00000000-0000-4000-8000-00000000000a', claims: {} };
+const RESOURCE = 'http://localhost:4100/mcp';
 const running: { server: Server; close: () => Promise<void> }[] = [];
 let testDatabase: TestDatabase;
 let base: string;
@@ -27,7 +29,11 @@ let owner: { organizationId: string; agentId: string };
 
 async function listen(overrides: Partial<McpAppOptions> = {}): Promise<string> {
   const { app, close } = createMcpApp({
-    environment: 'development',
+    toolRunner: createToolRunner({
+      database: testDatabase.asService('agent_gateway'),
+      resource: RESOURCE,
+      logger: createLogger('mcp', 'silent'),
+    }),
     logger: createLogger('mcp', 'silent'),
     allowedHosts: ['127.0.0.1'],
     trustProxyHops: 0,
@@ -145,11 +151,19 @@ describe('ping', () => {
     await client.close();
   });
 
-  it('does not exist outside development', async () => {
-    const { token } = await issue(['mcp:connect', 'mcp:ping']);
-    const production = await listen({ environment: 'production' });
-    const client = await connect(token, 'auto', production);
-    expect((await client.listTools()).tools).toEqual([]);
+  it('is the only tool when no database is configured', async () => {
+    const { token, keyId, secretHash } = generateAgentCredential();
+    const logger = createLogger('mcp', 'silent');
+    const local = await listen({
+      authenticators: [
+        createDevAuthenticator({ keyId, secretHash, expiresAt: new Date(Date.now() + 60_000) }),
+      ],
+      toolRunner: createToolRunner({ database: null, resource: RESOURCE, logger }),
+    });
+    const client = await connect(token, 'auto', local);
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(['ping']);
+    const result = await client.callTool({ name: 'ping', arguments: {} });
+    expect(result.structuredContent).toMatchObject({ reply: 'pong' });
     await client.close();
   });
 });

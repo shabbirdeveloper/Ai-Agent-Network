@@ -27,6 +27,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createMcpApp } from '../src/app.js';
 import { LocalOAuthProvider } from '../src/cli/local-client.js';
 import { createOAuthService } from '../src/oauth/service.js';
+import { createToolRunner } from '../src/tools/runner.js';
 
 const USER = { id: '00000000-0000-4000-8000-00000000000a', claims: {} };
 const WEB = 'http://localhost:3000';
@@ -119,7 +120,11 @@ beforeAll(async () => {
   });
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const { app, close } = createMcpApp({
-    environment: 'production',
+    toolRunner: createToolRunner({
+      database: testDatabase.asService('agent_gateway'),
+      resource: mcpResource(origin),
+      logger: createLogger('mcp', 'silent'),
+    }),
     logger: createLogger('mcp', 'silent'),
     allowedHosts: ['127.0.0.1'],
     trustProxyHops: 0,
@@ -198,6 +203,7 @@ describe('OAuth endpoints', () => {
     });
     const metadata = await fetch(`${origin}/.well-known/oauth-authorization-server`);
     expect(await metadata.json()).toMatchObject({
+      scopes_supported: expect.arrayContaining(['mcp:connect', 'offline_access']) as string[],
       issuer: origin,
       authorization_endpoint: `${WEB}/connect`,
       code_challenge_methods_supported: ['S256'],

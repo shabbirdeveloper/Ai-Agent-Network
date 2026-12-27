@@ -1,4 +1,3 @@
-import type { AppEnvironment } from '@platform/config';
 import type { AgentScope } from '@platform/contracts';
 
 export const OAUTH_PATHS = {
@@ -11,9 +10,15 @@ export const OAUTH_PATHS = {
 /** The resource that tokens are issued for: the public address of the MCP endpoint. */
 export const mcpResource = (mcpOrigin: string) => `${mcpOrigin}/mcp`;
 
-/** Scopes a client can be granted. The ping tool exists only in development. */
-export const offeredScopes = (environment: AppEnvironment): AgentScope[] =>
-  environment === 'development' ? ['mcp:connect', 'mcp:ping'] : ['mcp:connect'];
+/**
+ * Clients such as ChatGPT ask for this so that they can stay signed in. Refresh tokens are always
+ * issued, so it is announced and accepted, but it is not a permission and is never granted as one.
+ */
+export const OFFLINE_ACCESS = 'offline_access';
+
+/** Splits a scope parameter into the permissions it asks for. */
+export const requestedScopes = (scope: string | null | undefined): string[] =>
+  (scope ?? '').split(' ').filter((name) => name !== '' && name !== OFFLINE_ACCESS);
 
 /** Returns whether a requested resource is ours. Clients that send none get the only one. */
 export function isOurResource(requested: string | undefined, resource: string): boolean {
@@ -42,7 +47,7 @@ export const authorizationServerMetadata = ({
   token_endpoint: `${mcpOrigin}${OAUTH_PATHS.token}`,
   registration_endpoint: `${mcpOrigin}${OAUTH_PATHS.register}`,
   revocation_endpoint: `${mcpOrigin}${OAUTH_PATHS.revoke}`,
-  scopes_supported: scopes,
+  scopes_supported: [...scopes, OFFLINE_ACCESS],
   response_types_supported: ['code'],
   response_modes_supported: ['query'],
   grant_types_supported: ['authorization_code', 'refresh_token'],

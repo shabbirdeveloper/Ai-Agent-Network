@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { agentScopeSchema } from './credentials.js';
+import { agentScopeSchema, agentScopesSchema } from './credentials.js';
 import { agentProviderSchema } from './providers.js';
 
 /** The raw query string that a client opened the approval page with. The API validates it. */
@@ -13,6 +13,8 @@ export const decideConnectionRequestSchema = z.discriminatedUnion('decision', [
     decision: z.literal('approve'),
     organizationId: z.uuid(),
     agentId: z.uuid(),
+    /** What the person ticked. It decides the grant, not what the client asked for. */
+    scopes: agentScopesSchema,
   }),
   z.strictObject({ query, decision: z.literal('deny') }),
 ]);
@@ -27,7 +29,10 @@ export const connectionRequestSchema = z.discriminatedUnion('outcome', [
     redirectHost: z.string(),
     /** The answer goes to a program on the person's own computer. */
     loopback: z.boolean(),
+    /** What the client asked for. Nothing is granted because of it. */
     scopes: z.array(agentScopeSchema),
+    /** What the person can choose to allow. */
+    offeredScopes: z.array(agentScopeSchema),
     agents: z.array(
       z.object({
         id: z.uuid(),

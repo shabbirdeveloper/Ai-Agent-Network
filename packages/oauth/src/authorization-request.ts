@@ -2,7 +2,7 @@ import type { AgentScope } from '@platform/contracts';
 import { z } from 'zod';
 import type { ClientResolver, OAuthClient } from './clients.js';
 import { isRegisteredRedirectUri } from './redirect-uris.js';
-import { isOurResource } from './server-metadata.js';
+import { isOurResource, requestedScopes } from './server-metadata.js';
 
 export interface AuthorizationServer {
   issuer: string;
@@ -17,6 +17,7 @@ export interface AuthorizationRequest {
   redirectUri: string;
   state: string | undefined;
   codeChallenge: string;
+  /** What the client asked for. The person decides what it gets. */
   scopes: AgentScope[];
 }
 
@@ -85,7 +86,7 @@ export async function checkAuthorizationRequest(
     return fail('invalid_target', 'The app asked for access to a different server.');
   }
 
-  const requested = (parameters.get('scope') ?? '').split(' ').filter(Boolean);
+  const requested = requestedScopes(parameters.get('scope'));
   const known = offered.filter((scope) => requested.includes(scope));
   if (requested.length > 0 && known.length === 0) {
     return fail('invalid_scope', 'The app asked for permissions that do not exist here.');
