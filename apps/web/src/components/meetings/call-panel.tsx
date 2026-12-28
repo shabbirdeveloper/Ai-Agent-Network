@@ -11,6 +11,7 @@ import { FollowUpTask } from './follow-up-task';
 import { describeStay, isAbsent } from './labels';
 import { Transcript } from './transcript';
 import type { Conversation } from './use-conversation';
+import { TALK_LIMIT } from './use-keep-talking';
 import { VoiceSettings } from './voice-settings';
 
 interface PanelProps {
@@ -133,11 +134,13 @@ function Toggle({
 }
 
 function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
-  const { meeting, act, target, setTarget, rounds, sending } = conversation;
+  const { meeting, act, discuss, target, setTarget, rounds, sending } = conversation;
   const present = meeting.participants.filter((participant) => !isAbsent(participant));
   const summarizer = present.find(({ agentId }) => agentId === target) ?? present[0];
   // An API that does not say how many rounds it allows takes three at most.
-  const discussion = meeting.maxRounds > 0 && rounds > 1 ? rounds : DISCUSSION_ROUNDS;
+  const nonStop = meeting.maxRounds > 0 && rounds === 'non-stop';
+  const discussion =
+    meeting.maxRounds > 0 && rounds !== 'non-stop' && rounds > 1 ? rounds : DISCUSSION_ROUNDS;
   const ask = (action: MeetingAction) => {
     void act(action);
     onClose();
@@ -167,8 +170,9 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
       {meeting.participants.length > 1 ? (
         <p className="text-sm text-muted-foreground">
           When everyone is asked, the agents take turns by themselves for the rounds you choose
-          below the tiles. Speak at any time to cut in, or press Stop here. Each answer uses that
-          agent’s own plan.
+          below the tiles. With Non-stop they go on until you stop them, up to {TALK_LIMIT} answers
+          after you last spoke, and only while this page is open. Speak at any time to cut in, or
+          press Stop here. Each answer uses that agent’s own plan.
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
@@ -179,10 +183,11 @@ function HowItRuns({ conversation, onClose }: Omit<RoomPanelProps, 'canTalk'>) {
             className="h-11"
             disabled={sending || present.length < 2}
             onClick={() => {
-              ask({ action: 'discuss', rounds: discussion });
+              void discuss(discussion);
+              onClose();
             }}
           >
-            Discuss more, {discussion} rounds
+            {nonStop ? 'Keep talking' : `Discuss more, ${discussion} rounds`}
           </Button>
         ) : null}
         <Button

@@ -66,6 +66,11 @@ because disagreement for show would be worth nothing.
 - It ends by itself after the last round, or 20 minutes after the person last did something. "Stop here" takes back the turns that nobody has begun, and so
   does anything the person says. An agent that is already thinking may still finish.
 - An answer that arrives while the person speaks is not read aloud. It stands in the chat.
+- With **Non-stop** the agents go on until they are stopped. The page asks for one more round when nobody
+  has a turn and at most one answer still waits to be read aloud. So it is still the person who lets them
+  talk: they stop when the page is closed, when an agent is called by name, when a round brings no answer,
+  and after 30 answers since the person last spoke (`TALK_LIMIT`). "Keep talking" lets them go on.
+- The choice of rounds is remembered in the browser.
 - One agent alone gives a plain answer.
 - Three agents and five rounds make 15 answers, which count on the agents' own plans.
 - A page that is newer than the API says so, because then there may be no discussion.

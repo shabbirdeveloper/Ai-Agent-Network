@@ -50,8 +50,10 @@ function captionOf(conversation: Conversation): Words {
 /** The words of whoever speaks, or what happens now. */
 export function Caption({ conversation }: { conversation: Conversation }) {
   const { speaker, text } = captionOf(conversation);
-  const { meeting, sending, mic, stopDiscussion } = conversation;
+  const { meeting, sending, mic, talking, canGoOn, discuss, stopDiscussion } = conversation;
   const othersWait = meeting.participants.some(({ waitingTurn }) => waitingTurn === 'queued');
+  const canStop = (othersWait || talking) && !mic.listening;
+  const heardBefore = meeting.entries.some(({ fromAgent }) => fromAgent);
   return (
     <div className="flex min-h-[4.75rem] items-center gap-3 rounded-2xl border bg-card px-4 py-2.5 leading-snug">
       <div role="status" className="min-w-0 flex-1">
@@ -64,17 +66,17 @@ export function Caption({ conversation }: { conversation: Conversation }) {
           {text}
         </p>
       </div>
-      {meeting.live && meeting.canSpeak && othersWait && !mic.listening ? (
+      {meeting.live && meeting.canSpeak && (canStop || (canGoOn && heardBefore)) ? (
         <Button
           type="button"
           variant="outline"
           className="h-11 shrink-0"
           disabled={sending}
           onClick={() => {
-            void stopDiscussion();
+            void (canStop ? stopDiscussion() : discuss(1));
           }}
         >
-          Stop here
+          {canStop ? 'Stop here' : 'Keep talking'}
         </Button>
       ) : null}
     </div>

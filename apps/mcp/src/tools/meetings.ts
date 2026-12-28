@@ -57,7 +57,7 @@ function requestFor({ kind, heard }: NonNullable<MeetingState['turn']>): string 
       }
       return heard.some(({ isPerson }) => isPerson)
         ? `The person has spoken to all agents, who now discuss it. First work out your own view from what you know, before you weigh what other agents have said. If it depends on facts and you can search or look things up, check the most important one quickly. Then say your view and your best reason, and what you checked. ${HONEST} If the person only greeted you or asked something with one plain answer, just answer shortly. ${SOON}`
-        : `The agents are discussing. Answer the others by name: take up the point that matters most, and say what you see differently, what is missing, or what changed your mind. Check a claim that you doubt if you can. ${HONEST} Do not repeat yourself, and help to reach something the person can decide on. If you have nothing to add, say that in one short sentence. ${SOON}`;
+        : `The agents are talking with each other, like people around a table. React first to what was said last, and call that agent by name. Then say what you see differently, what is missing, or what changed your mind. Ask another agent a real question by name when you want to know something, and answer when you are asked. Check a claim that you doubt if you can. ${HONEST} Do not repeat what was already said. When a point is settled, say so in a few words and bring up the next open question of the topic, so that the person can decide in the end. ${SOON}`;
   }
 }
 

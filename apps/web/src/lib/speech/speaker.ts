@@ -38,12 +38,14 @@ export interface SpeakerState {
   agentId: string | null;
   /** The words that are heard now. */
   text: string | null;
+  /** How many texts wait behind the one that is read. */
+  waiting: number;
   /** A natural voice could not be loaded, so none is asked for until the person wants to try again. */
   soundFailed: boolean;
 }
 
-export const SILENT: SpeakerState = { busy: false, agentId: null, text: null, soundFailed: false };
-const QUIET = { busy: false, agentId: null, text: null };
+const QUIET = { busy: false, agentId: null, text: null, waiting: 0 };
+export const SILENT: SpeakerState = { ...QUIET, soundFailed: false };
 
 /** Reads texts aloud one after the other and says whose text is heard at the moment. */
 export class Speaker {
@@ -70,7 +72,8 @@ export class Speaker {
 
   say(speech: Speech) {
     this.#queue.push(speech);
-    if (!this.#state.busy) this.#next();
+    if (this.#state.busy) this.#set({ waiting: this.#queue.length });
+    else this.#next();
   }
 
   stop() {
@@ -94,11 +97,12 @@ export class Speaker {
 
   #set(change: Partial<SpeakerState>) {
     const next = { ...this.#state, ...change };
-    const { busy, agentId, text, soundFailed } = this.#state;
+    const { busy, agentId, text, waiting, soundFailed } = this.#state;
     if (
       busy === next.busy &&
       agentId === next.agentId &&
       text === next.text &&
+      waiting === next.waiting &&
       soundFailed === next.soundFailed
     ) {
       return;
@@ -113,7 +117,7 @@ export class Speaker {
       this.#set(QUIET);
       return;
     }
-    this.#set({ busy: true, agentId: null, text: null });
+    this.#set({ busy: true, agentId: null, text: null, waiting: this.#queue.length });
     const chunks = splitForSpeech(speech.text);
     if (speech.sound && !this.#state.soundFailed) {
       void this.#playSounds(speech, speech.sound, chunks);

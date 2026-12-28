@@ -373,7 +373,7 @@ describe('a meeting', () => {
     });
     const reply = await museNext;
     expect(reply.turn?.heard.map(({ text }) => text)).toEqual(['Sangam.']);
-    expect(reply.next).toContain('Answer the others by name');
+    expect(reply.next).toContain('React first to what was said last');
 
     // The person cuts in and calls Claude. Its turn from the discussion is gone, and Muse listens.
     expect(await say(meetingId, 'Claude, why?', claude.id)).toBe(1);

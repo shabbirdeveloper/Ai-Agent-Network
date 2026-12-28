@@ -131,6 +131,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+  localStorage.clear();
 });
 
 describe('speech text', () => {
@@ -348,6 +349,90 @@ describe('meeting room', () => {
     press('Stop here');
     await passes(0);
     expect(actInMeetingAction).toHaveBeenLastCalledWith(expect.anything(), { action: 'stop' });
+  });
+
+  describe('with non-stop', () => {
+    const both = meeting.participants.map((agent) => ({ ...agent, state: 'listening' as const }));
+    const rounds = () =>
+      vi.mocked(actInMeetingAction).mock.calls.filter(([, { action }]) => action === 'discuss');
+    const answers = (from: number, count: number) =>
+      Array.from({ length: count }, (_, index) => entry(from + index, `Point ${from + index}`));
+    /** Gives these answers once, as the server does. */
+    const answerOnce = (entries: MeetingEntry[]) => {
+      answerWith({ participants: both, entries });
+    };
+    /** The round that was asked for is under way. */
+    const thinking = () => {
+      answerWith({
+        participants: both.map((agent) => ({ ...agent, waitingTurn: 'open' as const })),
+      });
+    };
+    const ask = async (words: string) => {
+      press('Speak');
+      act(() => FakeRecognition.current?.hear(words));
+      await passes(1_500);
+    };
+    beforeEach(() => {
+      synthesis.voices = [];
+      answerOnce(answers(1, 2));
+      render(<MeetingRoom initial={{ ...meeting, participants: both }} withoutPermission={[]} />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Non-stop' }));
+    });
+
+    it('asks for one round after the other until the person stops it', async () => {
+      await ask('kaunsa naam?');
+      expect(actInMeetingAction).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'say', rounds: 2 }),
+      );
+      thinking();
+      await passes(300);
+      expect(rounds()).toHaveLength(1);
+      expect(rounds()[0]?.[1]).toEqual({ action: 'discuss', rounds: 1 });
+      expect(screen.getByText('2 of 30 answers')).toBeVisible();
+      answerOnce(answers(3, 2));
+      await passes(600);
+      thinking();
+      await passes(300);
+      expect(rounds()).toHaveLength(2);
+
+      press('Stop here');
+      answerOnce(answers(5, 2));
+      await passes(10_000);
+      expect(rounds()).toHaveLength(2);
+      press('Keep talking');
+      await passes(0);
+      expect(rounds()).toHaveLength(3);
+    });
+
+    it('stops after 30 answers, and when a round brings none', async () => {
+      answerOnce(answers(1, 30));
+      await ask('kaunsa naam?');
+      await passes(10_000);
+      expect(rounds()).toHaveLength(0);
+      expect(screen.getByRole('alert')).toHaveTextContent('have given 30 answers');
+
+      answerOnce(answers(31, 2));
+      await ask('aur?');
+      await passes(20_000);
+      expect(rounds()).toHaveLength(1);
+    });
+
+    it('waits while the person speaks, and leaves the floor to an agent that is called', async () => {
+      await ask('kaunsa naam?');
+      thinking();
+      await passes(300);
+      press('Speak');
+      answerOnce(answers(3, 2));
+      await passes(8_000);
+      expect(rounds()).toHaveLength(1);
+      act(() => FakeRecognition.current?.hear('Muse aap batao'));
+      await passes(1_500);
+      answerOnce(answers(5, 1));
+      await passes(10_000);
+      expect(rounds()).toHaveLength(1);
+      expect(localStorage.getItem('meeting-rounds')).toBe('non-stop');
+    });
   });
 
   it('reads a new answer aloud once and shows speaking only while it is heard', async () => {

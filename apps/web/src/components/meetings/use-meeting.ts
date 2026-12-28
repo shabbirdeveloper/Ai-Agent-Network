@@ -17,6 +17,8 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
   const [meeting, setMeeting] = useState(initial);
   const [failures, setFailures] = useState(0);
   const newest = useRef(lastSequence(initial.entries));
+  /** Counts the requests, because an old answer can arrive after a newer one. */
+  const requests = useRef({ sent: 0, shown: 0 });
   const handler = useRef(onEntries);
   useEffect(() => {
     handler.current = onEntries;
@@ -24,6 +26,7 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
 
   const path = `/api/meetings/${initial.organizationId}/${initial.id}`;
   const refresh = useCallback(async () => {
+    const request = ++requests.current.sent;
     try {
       const response = await fetch(`${path}?after=${newest.current}`, {
         cache: 'no-store',
@@ -33,6 +36,8 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
       });
       if (!response.ok) throw new Error(`status ${response.status}`);
       const next = meetingSchema.parse(await response.json());
+      if (request < requests.current.shown) return;
+      requests.current.shown = request;
       // Two answers can overlap, so an entry may arrive twice.
       const added = next.entries.filter(({ sequence }) => sequence > newest.current);
       newest.current = Math.max(newest.current, lastSequence(added));

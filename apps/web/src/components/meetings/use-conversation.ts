@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  DISCUSSION_ROUNDS,
   MAX_SPOKEN_LENGTH,
   NATURAL_VOICES,
   type Meeting,
@@ -9,18 +8,22 @@ import {
   type MeetingEntry,
   type NaturalVoice,
 } from '@platform/contracts';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { actInMeetingAction } from '@/app/(dashboard)/meetings/actions';
 import { addresseeOf } from '@/lib/speech/addressee';
 import { MICROPHONE_OFF, Microphone, canListen } from '@/lib/speech/microphone';
 import { loadSpeech } from '@/lib/speech/natural-voice';
 import { SILENT, Speaker, voicesFor } from '@/lib/speech/speaker';
 import { useVoices } from '@/lib/speech/use-voices';
+import { TALK_LIMIT, useKeepTalking } from './use-keep-talking';
 import { useMeeting } from './use-meeting';
+import { useRoundChoice } from './use-round-choice';
 
 const never = () => () => undefined;
 /** Lets the sound of the last word fade before the microphone opens. */
 const REOPEN_MS = 400;
+/** Own views first, then the first replies. After that the page asks for one round at a time. */
+const FIRST_ROUNDS = 2;
 
 export type Conversation = ReturnType<typeof useConversation>;
 
@@ -39,8 +42,7 @@ export function useConversation(initial: Meeting) {
   const [wantsNatural, setWantsNatural] = useState(true);
   const [readAloud, setReadAloud] = useState(true);
   const [handsFree, setHandsFree] = useState(false);
-  /** How often each agent speaks when everyone is asked. */
-  const [rounds, setRounds] = useState(DISCUSSION_ROUNDS);
+  const [rounds, setRounds] = useRoundChoice();
   /** Whether the person opened the microphone, rather than the page after an answer. */
   const [cutIn, setCutIn] = useState(false);
   /** Null asks everyone. Calling an agent by name goes before this. */
@@ -87,9 +89,8 @@ export function useConversation(initial: Meeting) {
   };
   const { meeting, busy, refresh, offline } = useMeeting(initial, readEntries);
 
-  const act = useCallback(
+  const send = useCallback(
     async (action: MeetingAction): Promise<boolean> => {
-      setSending(true);
       setNotice(null);
       try {
         const { error, asked } = await actInMeetingAction(
@@ -104,11 +105,53 @@ export function useConversation(initial: Meeting) {
       } catch {
         setNotice('That was not sent. Check your connection and try again.');
         return false;
-      } finally {
-        setSending(false);
       }
     },
     [organizationId, id, refresh],
+  );
+
+  /** The page asks for another round by itself. What the person does has to arrive after it. */
+  const nextRound = useRef<Promise<unknown>>(Promise.resolve());
+  const act = useCallback(
+    async (action: MeetingAction): Promise<boolean> => {
+      setSending(true);
+      await nextRound.current;
+      const done = await send(action);
+      setSending(false);
+      return done;
+    },
+    [send],
+  );
+  const {
+    talking,
+    answers: talkAnswers,
+    possible: canKeepTalking,
+    begin: beginTalk,
+    stop: stopTalk,
+  } = useKeepTalking({
+    meeting,
+    // The agents think faster than their words are read, and must not run far ahead of them.
+    idle: meeting.live && !busy && !sending && !offline && !mic.listening && speech.waiting <= 1,
+    ask: useCallback(() => {
+      const asked = send({ action: 'discuss', rounds: 1 });
+      nextRound.current = asked;
+      return asked;
+    }, [send]),
+    onLimit: useCallback(() => {
+      setNotice(
+        `Your agents have given ${TALK_LIMIT} answers and wait for you now. Speak, or press Keep talking.`,
+      );
+    }, []),
+  });
+  const nonStop = rounds === 'non-stop' && initial.maxRounds > 0;
+  /** Lets the agents go on without new words from the person. */
+  const discuss = useCallback(
+    async (count: number) => {
+      if (nonStop) beginTalk();
+      const done = await act({ action: 'discuss', rounds: nonStop ? FIRST_ROUNDS : count });
+      if (!done) stopTalk();
+    },
+    [act, nonStop, beginTalk, stopTalk],
   );
 
   /** Whom these words go to, and whether that is because of a name in them. */
@@ -122,13 +165,21 @@ export function useConversation(initial: Meeting) {
     [initial.participants, target],
   );
   const say = useCallback(
-    (text: string) => {
+    async (text: string) => {
       const { agentId } = recipientOf(text);
       // An older API refuses what it does not know, and then nothing would be said at all.
-      const chosen = agentId === null && initial.maxRounds > 0 ? { rounds } : {};
-      return act({ action: 'say', text, agentId, ...chosen });
+      const chosen =
+        agentId === null && initial.maxRounds > 0
+          ? { rounds: rounds === 'non-stop' ? FIRST_ROUNDS : rounds }
+          : {};
+      // Whoever is called by name has the floor, so the others do not go on by themselves.
+      if (agentId === null && nonStop && canKeepTalking) beginTalk();
+      else stopTalk();
+      const done = await act({ action: 'say', text, agentId, ...chosen });
+      if (!done) stopTalk();
+      return done;
     },
-    [act, recipientOf, rounds, initial.maxRounds],
+    [act, recipientOf, rounds, initial.maxRounds, nonStop, canKeepTalking, beginTalk, stopTalk],
   );
 
   const open = useCallback(() => {
@@ -142,7 +193,7 @@ export function useConversation(initial: Meeting) {
     open();
   };
 
-  const quiet = !speech.busy && !busy && !sending && !mic.listening;
+  const quiet = !speech.busy && !busy && !sending && !mic.listening && !talking;
   const reopen = handsFree && meeting.live && quiet && mic.problem === null;
   useEffect(() => {
     if (!reopen) return;
@@ -175,12 +226,14 @@ export function useConversation(initial: Meeting) {
 
   const silence = () => {
     setHandsFree(false);
+    stopTalk();
     speaker.stop();
     microphone.cancel();
   };
 
   /** Ends a discussion early. The agent that is thinking may still finish. */
   const stopDiscussion = () => {
+    stopTalk();
     speaker.stop();
     return act({ action: 'stop' });
   };
@@ -194,6 +247,11 @@ export function useConversation(initial: Meeting) {
     say,
     recipientOf,
     stopDiscussion,
+    discuss,
+    talking,
+    talkAnswers,
+    /** The agents are silent and could go on. */
+    canGoOn: nonStop && canKeepTalking && quiet && target === null && meeting.live,
     rounds,
     setRounds,
     sending,
