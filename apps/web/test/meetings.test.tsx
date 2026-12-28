@@ -248,6 +248,17 @@ describe('meeting room', () => {
     );
   });
 
+  it('sends sooner once the browser is sure that the words are final', async () => {
+    render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
+    press('Speak');
+    const final = Object.assign([{ transcript: 'kaunsa naam?' }], { isFinal: true });
+    act(() => FakeRecognition.current?.onresult?.({ results: [final] }));
+    await passes(600);
+    expect(actInMeetingAction).not.toHaveBeenCalled();
+    await passes(200);
+    expect(actInMeetingAction).toHaveBeenCalledOnce();
+  });
+
   it('asks only the agent that is called by name, and everyone when nobody is', async () => {
     render(<MeetingRoom initial={meeting} withoutPermission={[]} />);
     expect(

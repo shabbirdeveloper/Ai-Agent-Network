@@ -1,9 +1,11 @@
+type RecognitionResult = ArrayLike<{ transcript: string }> & { isFinal?: boolean };
+
 /** The part of the browser's speech recognition that is used here. TypeScript does not know it. */
 interface Recognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: { results: ArrayLike<RecognitionResult> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
@@ -24,6 +26,8 @@ export const canListen = () => recognitionClass() !== undefined;
 
 /** A pause this long ends what the person says. */
 const PAUSE_MS = 1_500;
+/** The browser has already waited for a pause before it calls the words final. */
+const PAUSE_AFTER_FINAL_MS = 700;
 
 const PROBLEMS: Readonly<Record<string, string>> = {
   'not-allowed':
@@ -80,9 +84,13 @@ export class Microphone {
         .trim();
       this.#set({ heard });
       clearTimeout(pause);
-      pause = setTimeout(() => {
-        recognition.stop();
-      }, PAUSE_MS);
+      const isFinal = results[results.length - 1]?.isFinal === true;
+      pause = setTimeout(
+        () => {
+          recognition.stop();
+        },
+        isFinal ? PAUSE_AFTER_FINAL_MS : PAUSE_MS,
+      );
     };
     recognition.onerror = ({ error }) => {
       this.#set({ problem: PROBLEMS[error] ?? null });

@@ -4,8 +4,10 @@ import { meetingSchema, type Meeting, type MeetingEntry } from '@platform/contra
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Often while an answer is on its way, seldom otherwise. */
-const BUSY_MS = 1_000;
+const BUSY_MS = 500;
 const IDLE_MS = 3_000;
+/** Asked again after this, because the next question waits for the answer to this one. */
+const TIMEOUT_MS = 10_000;
 const FAILURES_TO_SHOW = 3;
 
 export const lastSequence = (entries: readonly MeetingEntry[]) => entries.at(-1)?.sequence ?? 0;
@@ -27,6 +29,7 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
         cache: 'no-store',
         // A redirect means that the session has ended.
         redirect: 'error',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`status ${response.status}`);
       const next = meetingSchema.parse(await response.json());
@@ -46,14 +49,23 @@ export function useMeeting(initial: Meeting, onEntries: (entries: MeetingEntry[]
   const following = meeting.live || meeting.minutesBy !== null;
   useEffect(() => {
     if (!following) return;
-    const timer = setInterval(
-      () => {
-        void refresh();
-      },
-      busy ? BUSY_MS : IDLE_MS,
-    );
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // One after the other, so that a slow server does not get more questions than it can answer.
+    const askLater = () => {
+      timer = setTimeout(
+        () => {
+          void refresh().then(() => {
+            if (!controller.signal.aborted) askLater();
+          });
+        },
+        busy ? BUSY_MS : IDLE_MS,
+      );
+    };
+    askLater();
     return () => {
-      clearInterval(timer);
+      controller.abort();
+      clearTimeout(timer);
     };
   }, [following, busy, refresh]);
 

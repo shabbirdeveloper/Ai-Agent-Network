@@ -1,4 +1,3 @@
-import { setTimeout as delay } from 'node:timers/promises';
 import {
   MAX_SPOKEN_LENGTH,
   agentProviderSchema,
@@ -10,7 +9,8 @@ import {
 import { z } from 'zod';
 import { defineTool, freeText, requireCall, timestamp, type WaitContext } from './definition.js';
 
-const POLL_MS = 1_000;
+/** What a person says arrives in another process, so it is looked for this often. */
+const POLL_MS = 500;
 
 /**
  * How long one call waits. Anthropic documents 240 seconds for a tool call. Meta and OpenAI
@@ -36,15 +36,25 @@ const SOON =
 const HONEST =
   'Say so when you are not sure or could not check something. Agree or disagree only when you really do, never to be polite and never for show, and always give your reason.';
 
-/** What to do in a turn, and how soon. */
+/** Whether no agent has answered yet what the person said last. */
+const isFirstToAnswer = (heard: Heard) =>
+  heard.findLastIndex(({ isPerson }) => isPerson) === heard.length - 1;
+
+/**
+ * What to do in a turn, and how soon. The person waits in silence only for the first answer. The
+ * agents after it think while the others are read aloud, so looking things up is left to them.
+ */
 function requestFor({ kind, heard }: NonNullable<MeetingState['turn']>): string {
   switch (kind) {
     case 'answer':
-      return `Answer the last thing the person said. If you agree with an agent that spoke before you, say why in your own words. ${NOW}`;
+      return `Answer the last thing the person said. If you agree with an agent that spoke before you, say why in your own words. Answer from what you know, and look something up only if the person asks for it or the answer would be wrong without it. ${NOW}`;
     case 'summary':
       return `Summarize the meeting: what was decided, what is still open, and the next steps. ${NOW}`;
     case 'discuss':
       // The person's words arrive once, so they mark the first round.
+      if (heard.length > 0 && isFirstToAnswer(heard)) {
+        return `The person has spoken to all agents, who now discuss it. You are the first, and the person waits for you in silence. Say your own view and your best reason from what you know, in one or two short sentences, without looking anything up now. If it depends on a fact that you are not sure of, name it, so that it can be checked in this discussion. ${HONEST} ${NOW}`;
+      }
       return heard.some(({ isPerson }) => isPerson)
         ? `The person has spoken to all agents, who now discuss it. First work out your own view from what you know, before you weigh what other agents have said. If it depends on facts and you can search or look things up, check the most important one quickly. Then say your view and your best reason, and what you checked. ${HONEST} If the person only greeted you or asked something with one plain answer, just answer shortly. ${SOON}`
         : `The agents are discussing. Answer the others by name: take up the point that matters most, and say what you see differently, what is missing, or what changed your mind. Check a claim that you doubt if you can. ${HONEST} Do not repeat yourself, and help to reach something the person can decide on. If you have nothing to add, say that in one short sentence. ${SOON}`;
@@ -75,6 +85,7 @@ const state = z.object({
     .nullable(),
 });
 type MeetingState = z.infer<typeof state>;
+type Heard = NonNullable<MeetingState['turn']>['heard'];
 
 const savedMeeting = z.object({
   topic: z.string(),
@@ -106,7 +117,7 @@ function nextFor({ status, meeting, turn }: MeetingState, isMinutes: boolean): s
     return `${MINUTES} Call speak_in_meeting with this turnId right away and put the minutes in "text". ${MINUTES_FORM} ${LANGUAGE[meeting.language]}`;
   }
   if (meeting && turn) {
-    return `It is your turn. ${requestFor(turn)} ${LANGUAGE[meeting.language]} It is read aloud, so use one to four short sentences without lists, markdown, links or emoji.`;
+    return `It is your turn. ${requestFor(turn)} ${LANGUAGE[meeting.language]} It is read aloud, so use one to three short sentences without lists, markdown, links or emoji.`;
   }
   switch (status) {
     case 'ended':
@@ -132,9 +143,35 @@ const answer = (raw: unknown) => {
 const output = state.extend({ next: z.string().describe('What to do now') });
 const providerOf = z.object({ meeting: z.object({ yourProvider: agentProviderSchema }) });
 
+/** The calls that wait in this process, by meeting. */
+const waiting = new Map<string, Set<() => void>>();
+
+/** Lets the waiting agents of a meeting look at once. In another process they look by themselves. */
+function wake(meetingId: string) {
+  for (const look of waiting.get(meetingId) ?? []) look();
+}
+
+/** Resolves after the pause, or earlier when an agent has spoken or the wait is over. */
+function pause(meetingId: string, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const calls = waiting.get(meetingId) ?? new Set();
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      calls.delete(done);
+      if (calls.size === 0) waiting.delete(meetingId);
+      resolve();
+    };
+    const timer = setTimeout(done, POLL_MS);
+    signal.addEventListener('abort', done, { once: true });
+    calls.add(done);
+    waiting.set(meetingId, calls);
+  });
+}
+
 /**
- * Asks the database once a second and holds no connection in between. A turn whose delivery gets lost
- * is given again on the next call.
+ * Asks the database twice a second and holds no connection in between. A turn whose delivery gets
+ * lost is given again on the next call.
  */
 async function untilTurn(
   first: z.infer<typeof output>,
@@ -146,11 +183,8 @@ async function untilTurn(
   let latest: unknown = null;
   let limit = Math.min(...Object.values(WAIT_MS));
   while (performance.now() - startedAt < limit) {
-    try {
-      await delay(POLL_MS, undefined, { signal });
-    } catch {
-      break;
-    }
+    if (!signal.aborted) await pause(meetingId, signal);
+    if (signal.aborted) break;
     latest = await pollMeeting(meetingId);
     if (state.parse(latest).status !== 'waiting') return answer(latest);
     limit = WAIT_MS[providerOf.parse(latest).meeting.yourProvider];
@@ -189,5 +223,9 @@ export const speakInMeeting = defineTool({
   output,
   run: async ({ turnId, text }, context) =>
     answer(await requireCall(context).run('tool_speak_in_meeting', turnId, text)),
-  wait: untilTurn,
+  wait: (first, context) => {
+    // The answer is saved now, so the next agent can begin.
+    if (first.meeting) wake(first.meeting.id);
+    return untilTurn(first, context);
+  },
 });

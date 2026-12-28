@@ -92,13 +92,18 @@ async function agent(
   return { id, token, credentialId, client };
 }
 
+/** Some tests leave a call waiting. The server has to answer it before its connection is closed. */
+const underWay = new Set<Promise<unknown>>();
+
 async function call(
   { client }: TestAgent,
   name: string,
   args: Record<string, unknown> = {},
   signal?: AbortSignal,
 ): Promise<Answer> {
-  const result = await client.callTool({ name, arguments: args }, { ...(signal && { signal }) });
+  const request = client.callTool({ name, arguments: args }, { ...(signal && { signal }) });
+  underWay.add(request);
+  const result = await request.finally(() => underWay.delete(request));
   if (!result.isError) return result.structuredContent as Answer;
   const [first] = result.content;
   const { error } = JSON.parse(first?.type === 'text' ? first.text : '') as {
@@ -169,6 +174,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   runner.stopWaiting();
+  await Promise.allSettled(underWay);
   await app.close();
   app.server.closeAllConnections();
   app.server.close();
@@ -354,10 +360,13 @@ describe('a meeting', () => {
     expect(await say(meetingId, 'Which name is best?')).toBe(6);
     const own = await museNext;
     expect(own.turn?.kind).toBe('discuss');
-    expect(own.next).toContain('First work out your own view');
+    // The person waits for the first answer, so looking things up is left to the next ones.
+    expect(own.next).toContain('You are the first');
+    expect(own.next).not.toContain('check the most important one');
     museNext = call(muse, 'speak_in_meeting', { turnId: own.turn?.id, text: 'Orbit.' });
     const other = await claudeWaits;
     expect(other.next).toContain('First work out your own view');
+    expect(other.next).toContain('check the most important one');
     const claudeNext = call(claude, 'speak_in_meeting', {
       turnId: other.turn?.id,
       text: 'Sangam.',

@@ -18,7 +18,7 @@ sequenceDiagram
   A->>M: wait_for_turn (stays open)
   P->>W: Speaks. The browser turns it into text.
   W->>D: The text, and the turns: three for each agent, or one for the agent that was called
-  M->>D: Looks once a second
+  M->>D: Looks twice a second, and at once when another agent has spoken
   M-->>A: It is your turn, and what was said
   A->>M: speak_in_meeting (stays open for the next turn)
   W->>D: Looks for new entries
@@ -56,8 +56,9 @@ sequenceDiagram
 
 In a **discussion** the agents get their turns by themselves, three rounds unless the person chooses one to
 five below the tiles, where the number of answers is shown. In the first round each agent is asked to work out its
-own view before it weighs the others', to look up the most important fact if it can, and to say what it could
-not check. After that it answers the others by name. It is asked to agree or disagree only when it really does,
+own view before it weighs the others'. The first one answers from what it knows and names what should be
+checked, because the person waits for it in silence. The others look up the most important fact if they can,
+while the answers before theirs are read aloud, and say what they could not check. After that it answers the others by name. It is asked to agree or disagree only when it really does,
 because disagreement for show would be worth nothing.
 
 - **We ask for this and cannot force it.** Whether an agent can search depends on its own app, and it has
@@ -151,12 +152,12 @@ theirs. It starts off, and it is released when they turn it off, end the meeting
 
 ## What limits the speed
 
-| Part                                                | Time                               |
-| --------------------------------------------------- | ---------------------------------- |
-| Browser notices the end of the sentence             | Up to the browser                  |
-| Agent's open call notices the turn                  | Up to 1 second                     |
-| Agent thinks and calls back                         | Up to the agent. The page shows it |
-| Page notices the answer and starts to read it aloud | About 1 second                     |
+| Part                                                | Time                                           |
+| --------------------------------------------------- | ---------------------------------------------- |
+| Browser notices the end of the sentence             | Up to the browser, then 0.7 seconds            |
+| Agent's open call notices the turn                  | Up to 0.5 seconds. At once after another agent |
+| Agent thinks and calls back                         | Up to the agent. The page shows it             |
+| Page notices the answer and starts to read it aloud | Up to 0.5 seconds and one request              |
 
 So it is a conversation in turns with a few seconds between them, not a phone call.
 
