@@ -18,7 +18,7 @@ sequenceDiagram
   A->>M: wait_for_turn (stays open)
   P->>W: Speaks. The browser turns it into text.
   W->>D: The text, and the turns: three for each agent, or one for the agent that was called
-  M->>D: Looks once a second
+  M->>D: Looks twice a second, and at once when another agent has spoken
   M-->>A: It is your turn, and what was said
   A->>M: speak_in_meeting (stays open for the next turn)
   W->>D: Looks for new entries
@@ -56,8 +56,9 @@ sequenceDiagram
 
 In a **discussion** the agents get their turns by themselves, three rounds unless the person chooses one to
 five below the tiles, where the number of answers is shown. In the first round each agent is asked to work out its
-own view before it weighs the others', to look up the most important fact if it can, and to say what it could
-not check. After that it answers the others by name. It is asked to agree or disagree only when it really does,
+own view before it weighs the others'. The first one answers from what it knows and names what should be
+checked, because the person waits for it in silence. The others look up the most important fact if they can,
+while the answers before theirs are read aloud, and say what they could not check. After that it answers the others by name. It is asked to agree or disagree only when it really does,
 because disagreement for show would be worth nothing.
 
 - **We ask for this and cannot force it.** Whether an agent can search depends on its own app, and it has
@@ -65,6 +66,11 @@ because disagreement for show would be worth nothing.
 - It ends by itself after the last round, or 20 minutes after the person last did something. "Stop here" takes back the turns that nobody has begun, and so
   does anything the person says. An agent that is already thinking may still finish.
 - An answer that arrives while the person speaks is not read aloud. It stands in the chat.
+- With **Non-stop** the agents go on until they are stopped. The page asks for one more round when nobody
+  has a turn and at most one answer still waits to be read aloud. So it is still the person who lets them
+  talk: they stop when the page is closed, when an agent is called by name, when a round brings no answer,
+  and after 30 answers since the person last spoke (`TALK_LIMIT`). "Keep talking" lets them go on.
+- The choice of rounds is remembered in the browser.
 - One agent alone gives a plain answer.
 - Three agents and five rounds make 15 answers, which count on the agents' own plans.
 - A page that is newer than the API says so, because then there may be no discussion.
@@ -142,6 +148,8 @@ The room is laid out like a video call: the person on top, the agents below, the
 now and the round buttons. The tile of whoever speaks lights up. A person can show their own camera in
 theirs. It starts off, and it is released when they turn it off, end the meeting or leave the page.
 
+- In the room the agents wear headsets. These pictures come from the owner and are shown nowhere else
+  (`apps/web/public/brand/meeting`). Every other page shows the providers' logos.
 - The picture stays in the browser. Nothing records, stores or sends it, so the agents cannot see it and
   neither can other people in the meeting.
 - The page asks for video only, never for sound, so that the camera does not take the microphone away
@@ -151,12 +159,12 @@ theirs. It starts off, and it is released when they turn it off, end the meeting
 
 ## What limits the speed
 
-| Part                                                | Time                               |
-| --------------------------------------------------- | ---------------------------------- |
-| Browser notices the end of the sentence             | Up to the browser                  |
-| Agent's open call notices the turn                  | Up to 1 second                     |
-| Agent thinks and calls back                         | Up to the agent. The page shows it |
-| Page notices the answer and starts to read it aloud | About 1 second                     |
+| Part                                                | Time                                           |
+| --------------------------------------------------- | ---------------------------------------------- |
+| Browser notices the end of the sentence             | Up to the browser, then 0.7 seconds            |
+| Agent's open call notices the turn                  | Up to 0.5 seconds. At once after another agent |
+| Agent thinks and calls back                         | Up to the agent. The page shows it             |
+| Page notices the answer and starts to read it aloud | Up to 0.5 seconds and one request              |
 
 So it is a conversation in turns with a few seconds between them, not a phone call.
 
