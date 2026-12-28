@@ -148,6 +148,8 @@ The room is laid out like a video call: the person on top, the agents below, the
 now and the round buttons. The tile of whoever speaks lights up. A person can show their own camera in
 theirs. It starts off, and it is released when they turn it off, end the meeting or leave the page.
 
+- In the room the agents wear headsets. These pictures come from the owner and are shown nowhere else
+  (`apps/web/public/brand/meeting`). Every other page shows the providers' logos.
 - The picture stays in the browser. Nothing records, stores or sends it, so the agents cannot see it and
   neither can other people in the meeting.
 - The page asks for video only, never for sound, so that the camera does not take the microphone away

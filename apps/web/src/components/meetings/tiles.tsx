@@ -1,9 +1,9 @@
 import type { Meeting, MeetingParticipant } from '@platform/contracts';
 import { UserRound } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { ProviderLogo } from '@/components/agents/provider-logo';
 import type { CameraState } from '@/lib/camera';
 import { cn } from '@/lib/utils';
+import { Character } from './character';
 import { STATE_LABELS, isAbsent } from './labels';
 
 interface TileProps {
@@ -90,24 +90,31 @@ function AgentTile({ participant, speaking, mayJoin, alone }: AgentTileProps) {
         ? 'Next'
         : label;
   return (
-    <Tile speaking={speaking} className={cn(alone && '@max-3xl:col-span-full')}>
-      <span
+    <Tile
+      speaking={speaking}
+      // Side by side in a row of its own, so that everybody fits on a phone.
+      className={cn(alone && '@max-3xl:col-span-full @max-3xl:flex-row @max-3xl:gap-4')}
+    >
+      <Character
+        provider={provider}
         className={cn(
-          'mb-1 grid size-14 shrink-0 place-items-center rounded-full bg-white ring-2 ring-gold/70 ring-offset-2 ring-offset-card @3xl:size-20',
+          'h-20 w-24 shrink-0 @3xl:h-36 @3xl:w-44',
+          // The headsets are black, so they need some light behind them on the dark tile.
+          'rounded-full bg-radial from-hub-orbit/35 to-transparent to-70%',
           absent && 'opacity-50',
         )}
-      >
-        <ProviderLogo provider={provider} className="size-8 @3xl:size-11" />
-      </span>
-      <p className="line-clamp-2 max-w-full font-semibold wrap-anywhere @3xl:text-lg">{name}</p>
-      <p
-        className={cn(
-          'text-sm',
-          speaking ? 'text-hub-orbit' : variant === 'open' ? 'text-gold' : 'text-hub-muted',
-        )}
-      >
-        {speaking ? 'Speaking…' : shown}
-      </p>
+      />
+      <div className={cn('max-w-full min-w-0', alone && '@max-3xl:text-start')}>
+        <p className="line-clamp-2 font-semibold wrap-anywhere @3xl:text-lg">{name}</p>
+        <p
+          className={cn(
+            'text-sm',
+            speaking ? 'text-hub-orbit' : variant === 'open' ? 'text-gold' : 'text-hub-muted',
+          )}
+        >
+          {speaking ? 'Speaking…' : shown}
+        </p>
+      </div>
     </Tile>
   );
 }
@@ -128,7 +135,7 @@ export function Tiles({ meeting, speakingAgentId, withoutPermission, self }: Til
     <ul
       aria-label="In this meeting"
       className={cn(
-        'grid flex-1 auto-rows-[minmax(8.5rem,1fr)] grid-cols-2 gap-3',
+        'grid flex-1 auto-rows-[minmax(7rem,auto)] grid-cols-2 gap-3',
         // A wide room puts three or more agents side by side, except four, which make a square.
         participants.length > 2 && participants.length !== 4 && '@3xl:grid-cols-3',
       )}
