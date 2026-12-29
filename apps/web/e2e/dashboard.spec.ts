@@ -42,6 +42,7 @@ for (const path of [
   '/agents',
   '/connections',
   '/meetings',
+  '/work',
   '/integrations/muse',
   '/integrations/claude',
   '/integrations/chatgpt',

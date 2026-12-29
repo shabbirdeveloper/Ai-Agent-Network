@@ -1,4 +1,10 @@
-import type { AgentConnection, AgentLink, MeetingMemory, Organization } from '@platform/contracts';
+import type {
+  AgentConnection,
+  AgentLink,
+  MeetingMemory,
+  Organization,
+  WorkPage,
+} from '@platform/contracts';
 import { connectionProof, type IntegrationGuide } from '@platform/integration';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -11,12 +17,14 @@ import { RegisterCard } from '@/components/integrations/register-card';
 import { PageHero } from '@/components/layout/page-hero';
 import { MeetingMemorySection } from '@/components/meetings/meeting-memory';
 import { Alert, AlertTitle } from '@/components/ui/alert';
+import { WorkSection } from '@/components/work/work-section';
 import { loadManagedOrganizations } from '@/lib/agent-management';
 import { loadAgentLinks } from '@/lib/connections';
 import { INTEGRATION_PATHS, findGuide } from '@/lib/integration-guides';
 import { loadAgentConnections } from '@/lib/integrations';
 import { loadMeetingMemory, type Extra } from '@/lib/meetings';
 import { requireSession, type Session } from '@/lib/session';
+import { loadWork } from '@/lib/work';
 
 interface IntegrationPageProps {
   params: Promise<{ integration: string }>;
@@ -31,16 +39,18 @@ interface IntegrationData {
   agents: { link: AgentLink; connection: AgentConnection | undefined }[];
   organizations: Organization[];
   memory: Extra<MeetingMemory[]>;
+  work: Extra<WorkPage>;
 }
 
 async function load(session: Session, guide: IntegrationGuide): Promise<IntegrationData | null> {
   if (session.state !== 'signed_in') return null;
   try {
-    const [links, connections, organizations, memory] = await Promise.all([
+    const [links, connections, organizations, memory, work] = await Promise.all([
       loadAgentLinks(session.accessToken),
       loadAgentConnections(session.accessToken),
       loadManagedOrganizations(session.accessToken),
       loadMeetingMemory(session.accessToken, guide.provider),
+      loadWork(session.accessToken, { provider: guide.provider }),
     ]);
     const agents = links
       .filter(({ provider }) => provider === guide.provider)
@@ -48,7 +58,7 @@ async function load(session: Session, guide: IntegrationGuide): Promise<Integrat
         link,
         connection: connections.find(({ agentId }) => agentId === link.agentId),
       }));
-    return { agents, organizations, memory };
+    return { agents, organizations, memory, work };
   } catch (error) {
     console.error(`Could not load ${guide.name} agents`, error);
     return null;
@@ -79,6 +89,7 @@ export default async function IntegrationPage({ params }: IntegrationPageProps) 
               view: guidedStatus(guide, link, connection),
             }))}
           />
+          <WorkSection name={name} provider={provider} work={data.work} />
           <MeetingMemorySection name={name} memory={data.memory} />
         </>
       ) : null}

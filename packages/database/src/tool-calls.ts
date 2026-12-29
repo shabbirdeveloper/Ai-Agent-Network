@@ -45,7 +45,8 @@ export type RefusalCode =
   | 'exchange_limit'
   | 'people_message_limit'
   | 'turn_not_found'
-  | 'meeting_ended';
+  | 'meeting_ended'
+  | 'work_limit';
 
 /** A refusal with a known reason, as opposed to something going wrong. */
 export class ToolRefusal extends Error {
@@ -68,6 +69,7 @@ const REFUSAL_BY_SQLSTATE: Readonly<Record<string, RefusalCode>> = {
   AG009: 'people_message_limit',
   AG010: 'turn_not_found',
   AG011: 'meeting_ended',
+  AG012: 'work_limit',
 };
 
 function toRefusal(error: unknown): unknown {

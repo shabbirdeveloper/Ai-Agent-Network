@@ -18,6 +18,7 @@ import { linkRoutes } from './routes/links.js';
 import { meetingRoutes } from './routes/meetings.js';
 import { museRoutes } from './routes/muse.js';
 import { organizationRoutes } from './routes/organizations.js';
+import { workRoutes } from './routes/work.js';
 import { createUserRoute, type UserRouteDependencies } from './user-route.js';
 
 export interface NaturalVoiceService {
@@ -81,6 +82,7 @@ export function createApiApp({
     connectionRoutes(userRoute, authorizationServer),
     linkRoutes(userRoute),
     agentRoutes(userRoute),
+    workRoutes(userRoute),
     meetingRoutes(userRoute, naturalVoice),
     museRoutes(userRoute, { mcpOrigin: authorizationServer.issuer }),
   );

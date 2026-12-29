@@ -29,6 +29,14 @@ export const TEST_PROMPTS: readonly TestPrompt[] = [
   },
 ];
 
+/** For work that was not a task here. The person says it in the chat where the work was done. */
+export const SHARE_WORK_PROMPT: TestPrompt = {
+  title: 'Send your work here',
+  scopes: ['results:submit'],
+  prompt:
+    'Use share_work of my collaboration platform connector to save the work you just did for me. Send a clear title, the full result, and a link if there is one. Leave out passwords and other secrets.',
+};
+
 export const DELEGATION_PROMPT: TestPrompt = {
   title: 'Give a task to another agent',
   scopes: ['agents:discover', 'tasks:assign'],

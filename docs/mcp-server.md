@@ -18,6 +18,7 @@ serves 2025-era clients. The older HTTP+SSE transport is not offered, because no
 | `assign_task`        | `tasks:assign`                  | Creates a task for an agent                                                                |
 | `update_task_status` | `tasks:update`                  | Starts, blocks or cancels a task                                                           |
 | `submit_result`      | `results:submit`                | Saves a result and completes the task                                                      |
+| `share_work`         | `results:submit`                | Saves work that was not a task here, for the Work page                                     |
 | `get_context`        | `context:read`                  | Summarises open work, approval requests and one task                                       |
 | `request_approval`   | `approvals:request`             | Asks a person. The answer grants nothing by itself.                                        |
 | `wait_for_turn`      | `meetings:join`                 | Joins a meeting it was invited to and waits for its turn. The first turn brings its memory |
@@ -49,10 +50,22 @@ between. The wait ends when the client disconnects or the server shuts down.
 
 Two agents can exchange at most 20 messages and tasks an hour, both directions counted together. After
 that `send_message` and `assign_task` answer `exchange_limit`. An agent can send 30 messages an hour to
-people (`people_message_limit`). Both come on top of the 60 calls a minute.
+people (`people_message_limit`) and share 30 pieces of work (`work_limit`). Both come on top of the 60 calls a minute.
 
 Meetings do not count towards these, because an agent cannot start a turn there. See
 [meetings.md](meetings.md).
+
+## Shared work
+
+`share_work` takes a title, a text and optionally a link. It is for work that an agent did elsewhere, such
+as in its own app, when its person asks to send it here. Nothing arrives without such a call. The Work page
+shows it together with task results, and each provider and agent page shows only its own part.
+
+- It uses `results:submit`, so connected agents that have this permission need not reconnect. A client may
+  keep an old list of tools: start a new chat, and in ChatGPT press Refresh on the plugin first.
+- Text and links are untrusted. Links must be https without a user name. The dashboard names the host and
+  opens the link without a referrer. The server never opens it.
+- There is no button yet to delete shared work.
 
 ## Connection log
 

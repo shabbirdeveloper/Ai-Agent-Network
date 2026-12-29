@@ -5,6 +5,7 @@ import { getAgentProfile, listAgents, ping, reportStatus } from './identity.js';
 import { speakInMeeting, waitForTurn } from './meetings.js';
 import { readMessages, sendMessage } from './messages.js';
 import { assignTask, getTasks, submitResult, updateTaskStatus } from './tasks.js';
+import { shareWork } from './work.js';
 
 /** Every tool, always in this order, so that clients can cache the list. */
 export const TOOLS: readonly ToolDefinition[] = [
@@ -18,6 +19,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   assignTask,
   updateTaskStatus,
   submitResult,
+  shareWork,
   getContext,
   requestApproval,
   waitForTurn,

@@ -58,6 +58,11 @@ try {
       result: `[SIMULATED] Mock result for "${task.title}". No AI worked on this.`,
     });
   }
+  await call('share_work', {
+    title: '[SIMULATED] Work from the mock MCP client',
+    details: '[SIMULATED] No AI did this. It only shows how shared work looks.',
+    idempotencyKey: randomUUID(),
+  });
 } catch (error) {
   console.error('Simulated agent failed:', error instanceof Error ? error.message : error);
   process.exitCode = 1;

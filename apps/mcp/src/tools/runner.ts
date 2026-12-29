@@ -35,6 +35,7 @@ const MESSAGES: Readonly<Record<ToolErrorCode, string>> = {
     'You have sent 30 messages to people in the last hour. Wait before you send more.',
   turn_not_found: 'That is not one of your turns. Call wait_for_turn to get the current one.',
   meeting_ended: 'The meeting has ended. Stop here and tell your user.',
+  work_limit: 'You have shared 30 pieces of work in the last hour. Wait before you share more.',
   invalid_cursor: 'That cursor is not valid. Start again without one.',
   timed_out: 'The call took too long and was stopped. Try again with the same idempotencyKey.',
   temporarily_unavailable: 'The service is not available right now. Try again shortly.',

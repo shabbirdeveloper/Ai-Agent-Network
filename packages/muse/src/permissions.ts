@@ -19,6 +19,7 @@ export const MUSE_TOOLS = [
   'get_tasks',
   'update_task_status',
   'submit_result',
+  'share_work',
   'wait_for_turn',
   'speak_in_meeting',
 ] as const satisfies readonly AgentToolName[];

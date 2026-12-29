@@ -3,6 +3,7 @@ import type {
   AgentExchange,
   AgentLink,
   ConnectionStep,
+  WorkPage,
 } from '@platform/contracts';
 import { connectionProof } from '@platform/integration';
 import type { Metadata } from 'next';
@@ -21,6 +22,7 @@ import { TryIt } from '@/components/integrations/try-it';
 import { isLiveAccess } from '@/components/integrations/wizard-steps';
 import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
+import { WorkSection } from '@/components/work/work-section';
 import { describeFailure } from '@/lib/api-client';
 import {
   loadAgentAccess,
@@ -31,7 +33,9 @@ import {
 } from '@/lib/connections';
 import { INTEGRATION_PATHS, findGuide } from '@/lib/integration-guides';
 import { loadAgentConnections, loadConnectionSteps, loadExchange } from '@/lib/integrations';
+import type { Extra } from '@/lib/meetings';
 import { requireSession } from '@/lib/session';
+import { loadWork } from '@/lib/work';
 
 const pageParams = z.object({
   integration: z.string(),
@@ -83,6 +87,7 @@ export default async function IntegrationAgentPage({
   let link: AgentLink | undefined;
   let connection: AgentConnection | undefined;
   let exchange: AgentExchange;
+  let work: Extra<WorkPage>;
   let management: Management | null;
   try {
     const [links, connections] = await Promise.all([
@@ -97,8 +102,9 @@ export default async function IntegrationAgentPage({
     );
     if (!link) notFound();
     connection = connections.find(({ agentId }) => agentId === agent.agentId);
-    [exchange, management] = await Promise.all([
+    [exchange, work, management] = await Promise.all([
       loadExchange(accessToken, agent),
+      loadWork(accessToken, { agentId: agent.agentId }),
       link.canManage ? loadManagement(accessToken, agent, before) : null,
     ]);
   } catch (error) {
@@ -149,6 +155,7 @@ export default async function IntegrationAgentPage({
           now={now}
         />
       ) : null}
+      <WorkSection name={link.agentName} provider={guide.provider} work={work} />
       <Exchange agent={agent} agentName={link.agentName} exchange={exchange} scopes={link.scopes} />
       {management ? (
         <>
