@@ -16,6 +16,7 @@ export const AGENT_TOOLS = {
   assign_task: 'tasks:assign',
   update_task_status: 'tasks:update',
   submit_result: 'results:submit',
+  share_work: 'results:submit',
   get_context: 'context:read',
   request_approval: 'approvals:request',
   wait_for_turn: 'meetings:join',

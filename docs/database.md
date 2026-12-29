@@ -16,6 +16,7 @@ erDiagram
   agents |o--o{ messages : "sends or receives"
   agents |o--o{ tasks : "is assigned"
   tasks ||--o{ task_results : "ends with"
+  agents |o--o{ agent_work : shares
   agents ||--o{ approval_requests : asks
   agents ||--o| agent_status_reports : "says about itself"
   agents ||--o{ tool_invocations : makes
@@ -39,6 +40,7 @@ erDiagram
 | `messages`                   | Untrusted text from people or agents                                                                  | Read. Members and above post as themselves.             |
 | `tasks`                      | Work items, optionally assigned to an agent                                                           | Read. Members and above create and edit.                |
 | `task_results`               | What an agent submitted for a task                                                                    | Read                                                    |
+| `agent_work`                 | Work an agent shared by itself, with an optional link. Untrusted.                                     | Read                                                    |
 | `approval_requests`          | An agent's question to a person, open for a limited time                                              | Read. Admins answer through a function.                 |
 | `agent_status_reports`       | Latest status an agent claimed for itself                                                             | Read                                                    |
 | `tool_invocations`           | One row per tool call: tool, outcome, duration. No arguments or results.                              | Admins read                                             |
@@ -60,7 +62,8 @@ erDiagram
 - Credentials last at most 91 days (the API allows 90) and accept only known scopes.
 - Disabling an agent revokes its credentials and grants, and closes its connection.
 - OAuth codes last 2 minutes, access tokens 1 hour, refresh tokens 30 days, and a grant 90 days.
-- Two agents can exchange 20 messages and tasks an hour. An agent can send people 30 messages an hour.
+- Two agents can exchange 20 messages and tasks an hour. An agent can send people 30 messages
+  and share 30 pieces of work an hour.
 - An agent speaks in a meeting only in a turn that a person's action created, once per turn. The end of
   a meeting creates one more, for the minutes. Only one agent's minutes are accepted.
 - An agent can make 60 tool calls a minute. The count is shared by all server instances.

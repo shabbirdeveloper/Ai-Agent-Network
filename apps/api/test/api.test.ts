@@ -140,6 +140,7 @@ describe('authentication', () => {
     ['POST', '/v1/connection-requests/decide'],
     ['GET', '/v1/agent-links'],
     ['GET', '/v1/meetings/last-minutes'],
+    ['GET', '/v1/work'],
     ['GET', '/v1/meetings/memory?provider=meta_muse'],
     ['POST', `/v1/organizations/${ALICE}/meetings/${ALICE}/speech`],
     ['GET', '/v1/approval-requests'],

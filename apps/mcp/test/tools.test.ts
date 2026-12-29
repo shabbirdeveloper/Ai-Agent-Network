@@ -8,6 +8,7 @@ import {
   createOrganization,
   decideApprovalRequest,
   issueCredential,
+  listWork,
   listSecurityEvents,
   listToolActivity,
   revokeCredential,
@@ -392,6 +393,77 @@ describe('messages', () => {
   });
 });
 
+describe('shared work', () => {
+  const workOf = (userId: string, query: Parameters<typeof listWork>[1] = {}, limit?: number) =>
+    as(userId, (tx) => listWork(tx, query, limit));
+  const site = { title: 'Landing page', details: 'Built it.', link: 'https://example.com/a?b=1' };
+
+  it('is saved once for a retry and shown only in its own organization', async () => {
+    const send = () =>
+      callTool(museClient, 'share_work', { ...site, idempotencyKey: 'work-key-1' });
+    const first = await send();
+    expect(first).toMatchObject({ title: site.title });
+    expect(await send()).toEqual(first);
+    const { work } = await workOf(ALICE, { agentId: muse.agentId });
+    expect(work.filter(({ id }) => id === first.id)).toEqual([
+      expect.objectContaining({
+        ...site,
+        kind: 'shared',
+        agentId: muse.agentId,
+        provider: 'meta_muse',
+      }),
+    ]);
+    await callTool(outsiderClient, 'share_work', { title: 'Theirs', details: 'Secret' });
+    expect((await workOf(ALICE)).work.some(({ title }) => title === 'Theirs')).toBe(false);
+    expect((await workOf(BOB)).work.some(({ id }) => id === first.id)).toBe(false);
+  });
+
+  it('refuses links that could mislead or run code', async () => {
+    for (const link of [
+      'javascript:alert(1)',
+      'http://example.com',
+      'https://claude.ai@evil.example/',
+      'https://example.com/a b',
+      'example.com',
+    ]) {
+      expect(await callTool(museClient, 'share_work', { ...site, link })).toEqual({
+        failed: 'invalid_input',
+      });
+    }
+  });
+
+  it('appears next to task results, filtered and paged without gaps', async () => {
+    const { id: taskId } = await callTool(museClient, 'assign_task', {
+      assigneeAgentId: duet.agentId,
+      title: 'Check the page',
+    });
+    await callTool(duetClient, 'submit_result', { taskId, result: 'Checked' });
+    await callTool(duetClient, 'share_work', { title: 'Extra', details: 'Also this' });
+    const all = await workOf(ALICE, { agentId: duet.agentId });
+    expect(all.work.slice(0, 2)).toMatchObject([
+      { kind: 'shared', title: 'Extra', link: null },
+      { kind: 'task', title: 'Check the page', details: 'Checked' },
+    ]);
+    const first = await workOf(ALICE, { agentId: duet.agentId }, 1);
+    expect(first.nextBefore).toBe(all.work[0]?.id);
+    const second = await workOf(ALICE, { agentId: duet.agentId, before: all.work[0]?.id }, 1);
+    expect(second.work).toEqual([all.work[1]]);
+    const ofMuse = await workOf(ALICE, { provider: 'meta_muse' });
+    expect(new Set(ofMuse.work.map(({ provider }) => provider))).toEqual(new Set(['meta_muse']));
+  });
+
+  it('stops after 30 pieces in an hour', async () => {
+    const agent = await as(ALICE, (tx) =>
+      createAgent(tx, muse.organizationId, ALICE, { provider: 'meta_muse', displayName: 'Busy' }),
+    );
+    const client = await connect((await issue({ ...muse, agentId: agent.id })).token);
+    for (let i = 0; i < 30; i += 1) {
+      expect(await callTool(client, 'share_work', site)).toHaveProperty('id');
+    }
+    expect(await callTool(client, 'share_work', site)).toEqual({ failed: 'work_limit' });
+  });
+});
+
 describe('tasks', () => {
   const assign = (client: Client, assignee: TestAgent, title = 'Summarize') =>
     callTool(client, 'assign_task', { assigneeAgentId: assignee.agentId, title });
@@ -554,6 +626,7 @@ describe('limits and records', () => {
       'tool_invocations',
       'security_events',
       'task_results',
+      'agent_work',
       'approval_requests',
       'agent_status_reports',
     ]) {

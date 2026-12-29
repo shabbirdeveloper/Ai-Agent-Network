@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, Cable, Mic, Unplug } from 'lucide-react';
+import { Activity, Cable, FileCheck2, Mic, Unplug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 
 const ITEMS = [
   { href: '/agents', label: 'Agents', icon: Unplug },
+  { href: '/work', label: 'Work', icon: FileCheck2 },
   { href: '/meetings', label: 'Meetings', icon: Mic },
   { href: '/connections', label: 'Connections', icon: Cable },
   { href: '/integrations/muse', label: 'Muse AI', provider: 'meta_muse', startsGroup: true },

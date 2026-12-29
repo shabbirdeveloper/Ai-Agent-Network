@@ -1,4 +1,4 @@
-import type { AgentExchange, AgentLink, ConnectionStep } from '@platform/contracts';
+import type { AgentExchange, AgentLink, ConnectionStep, WorkPage } from '@platform/contracts';
 import {
   MUSE_PROVIDER,
   TEST_PROMPTS,
@@ -22,6 +22,7 @@ import { museStatus } from '@/components/muse/status';
 import { ConnectionWizard } from '@/components/muse/wizard';
 import { PageHero } from '@/components/layout/page-hero';
 import { Alert, AlertTitle } from '@/components/ui/alert';
+import { WorkSection } from '@/components/work/work-section';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { describeFailure } from '@/lib/api-client';
 import {
@@ -33,7 +34,9 @@ import {
 } from '@/lib/connections';
 import { loadConnectionSteps, loadExchange } from '@/lib/integrations';
 import { loadMuseOAuthDetails } from '@/lib/muse';
+import type { Extra } from '@/lib/meetings';
 import { requireSession } from '@/lib/session';
+import { loadWork } from '@/lib/work';
 
 export const metadata: Metadata = { title: 'Muse connection' };
 
@@ -77,6 +80,7 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
 
   let link: AgentLink | undefined;
   let exchange: AgentExchange;
+  let work: Extra<WorkPage>;
   let management: Management | null;
   try {
     link = (await loadAgentLinks(accessToken)).find(
@@ -86,8 +90,9 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
         candidate.provider === MUSE_PROVIDER,
     );
     if (!link) notFound();
-    [exchange, management] = await Promise.all([
+    [exchange, work, management] = await Promise.all([
       loadExchange(accessToken, agent),
+      loadWork(accessToken, { agentId: agent.agentId }),
       link.canManage ? loadManagement(accessToken, agent, before) : null,
     ]);
   } catch (error) {
@@ -137,6 +142,7 @@ export default async function MuseAgentPage({ params, searchParams }: MuseAgentP
           now={now}
         />
       ) : null}
+      <WorkSection name={link.agentName} provider={MUSE_PROVIDER} work={work} />
       <Exchange agent={agent} agentName={link.agentName} exchange={exchange} scopes={link.scopes} />
       {management ? (
         <>

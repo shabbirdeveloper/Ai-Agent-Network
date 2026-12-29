@@ -36,6 +36,7 @@ const ALL_TABLES = [
   'agent_grants',
   // Isolation of these is tested in apps/mcp/test/tools.test.ts.
   'agent_status_reports',
+  'agent_work',
   'approval_requests',
   'connection_steps',
   'meeting_entries',
